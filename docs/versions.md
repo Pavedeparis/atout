@@ -38,7 +38,7 @@ Atout — Feuille de route de la V1 au MVP
 
 **Vérification :** les tests passent et aucun tableau d'entrée n'est muté.
 
-## V5 — Validation de saisie (`roundInput.ts`)
+## V5 — Validation de saisie d'une manche (`roundRules.ts`) 
 
 **Objectif :** ne jamais laisser entrer une manche invalide.
 
@@ -47,9 +47,9 @@ Atout — Feuille de route de la V1 au MVP
 
 **Vérification :** le retour est toujours `{ valid, reason? }`, avec une `reason` non vide quand `valid` est faux.
 
-## V6 — Moteur de score (`scoring.ts`), en 3 sous-étapes
+## V6 — Moteur de score (`scoringRules.ts`)s
 
-**Objectif :** le cœur du projet, à construire par difficulté croissante.
+**Objectif :** calcul des scores et fin de partie
 
 - **V6a :** `computeRoundScores` pour `points` et `winner`, plus `computeTotals`.
 - **V6b :** `computeRoundScores` pour `hierarchy` (`N − rang`) et `resolveRankLabel`.
@@ -148,8 +148,3 @@ Atout — Feuille de route de la V1 au MVP
 - [ ] les 4 modes de comptage joués de bout en bout
 - [ ] reprise après fermeture OK
 - [ ] aucune logique métier dans `App.tsx` ni dans les composants
-
----
-
-## Conseil de méthode
-Une session d'IA par version. Colle le récapitulatif complet ainsi que la fiche de la version en cours, et demande à l'IA de ne toucher qu'aux fichiers listés. V6 et V12 sont les plus longues : elles sont déjà découpées, mais tu peux les scinder encore.

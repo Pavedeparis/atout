@@ -102,7 +102,7 @@ Contient des fonctions pures, génériques et pilotées par la configuration du 
   * **Condition d'application / Vérification :** Vérifier que le retour est soit `null`, soit un entier strictement positif (`console.log('expected rounds:', count)`).
   * **Spécifications additionnelles :** Documenter clairement tout cas particulier de configuration dans `games.json`.
 
-#### `roundInput.ts` (+ `roundInput.test.ts`)
+#### `roundRules.ts` (+ `roundRules.test.ts`)
 * **`validateRoundInput(game, playerIds, input)`** : contrôle la validité des données saisies pour une manche en fonction du mode `game.scoring_kind` configuré :
   * `points` : vérifie qu'une valeur numérique valide est fournie pour chaque participant ;
   * `hierarchy` : vérifie que chaque participant dispose d'un rang unique compris entre `1` et `N` (sans doublon ni rang manquant) ;
@@ -113,7 +113,7 @@ Contient des fonctions pures, génériques et pilotées par la configuration du 
   * **Sortie :** `{ valid: boolean; reason?: string }`.
   * **Contraintes :** Rejeter les valeurs `NaN`, les rangs dupliqués ou hors plage `1..N`, les identifiants joueurs absents ou invalides, et les objets `null`/non objets.
   * **Condition d'application / Vérification :** Vérifier que la sortie respecte `{ valid: boolean, reason?: string }` et tracer les échecs de validation (`console.log('validation result:', res)`).
-  * **Spécifications additionnelles :** Maintenir l'alignement entre les structures `RoundInput` de `types.ts` et les contrôles de chaque `scoring_kind`.
+  * **Spécifications additionnelles :** Maintenir l'alignement entre les structures `RoundRules` de `types.ts` et les contrôles de chaque `scoring_kind`.
 
 #### `scoring.ts` (+ `scoring.test.ts`)
 Moteur de calcul générique piloté par les propriétés du modèle `Game` (`scoring_kind`, `winner`, `target_score`, `criteria`) :

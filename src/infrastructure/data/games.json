@@ -1,12 +1,11 @@
 [
   {
     "id": "papayoo",
-    "source": "built_in",
     "name": "Papayoo",
     "players_min": 3,
     "players_max": 8,
     "scoring_kind": "points",
-    "winner": "lowest_score",
+    "winner": "lowest",
     "target_score": null,
     "initial_lives": null,
     "rules": {
@@ -35,12 +34,11 @@
   },
   {
     "id": "president",
-    "source": "built_in",
     "name": "Président",
     "players_min": 3,
     "players_max": 6,
     "scoring_kind": "hierarchy",
-    "winner": "president",
+    "winner": "highest",
     "target_score": null,
     "initial_lives": null,
     "rules": {
@@ -63,12 +61,11 @@
   },
   {
     "id": "scopa",
-    "source": "built_in",
     "name": "Scopa",
     "players_min": 2,
     "players_max": 4,
     "scoring_kind": "criteria",
-    "winner": "highest_score",
+    "winner": "highest",
     "target_score": 11,
     "initial_lives": null,
     "rules": {
@@ -118,12 +115,11 @@
   },
   {
     "id": "bataille-corse",
-    "source": "built_in",
     "name": "Bataille corse",
     "players_min": 2,
     "players_max": 8,
     "scoring_kind": "winner",
-    "winner": "last_player_standing",
+    "winner": "highest",
     "target_score": null,
     "initial_lives": null,
     "rules": {

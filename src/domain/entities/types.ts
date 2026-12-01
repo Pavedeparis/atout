@@ -50,7 +50,6 @@ export interface Criterion {
 
 export interface Game {
   id: string;
-  source: string | null;
   name: string;
   players_min: number;
   players_max: number;
