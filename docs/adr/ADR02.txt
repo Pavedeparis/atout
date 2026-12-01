@@ -1,0 +1,13 @@
+Structure des fichiers du projet et organisations (inspiré de l'IA lien en annexe)
+
+src/
+├── domain/          
+│   ├── entities/        # Types métiers 
+│   └── ports/           # Repositories 
+├── infrastructure/  
+│   └── data/            # Données 
+├── presentation/    
+│   ├── components/      # Composants UI
+│   ├── hooks/           # Liens entre l'écran et le reste 
+│   └── pages/           # Ecrans
+└── App.tsx

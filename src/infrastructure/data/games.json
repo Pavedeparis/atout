@@ -1,1 +1,142 @@
-""
+[
+  {
+    "id": "papayoo",
+    "source": "built_in",
+    "name": "Papayoo",
+    "players_min": 3,
+    "players_max": 8,
+    "scoring_kind": "points",
+    "winner": "lowest_score",
+    "target_score": null,
+    "initial_lives": null,
+    "rules": {
+      "objective": "Accumuler le moins de points possible à l'issue des manches prévues (1 manche à 7-8 joueurs, 2 manches à 5-6 joueurs, 3 manches à 3-4 joueurs).",
+      "deck": "Jeu de 60 cartes réparties en 4 couleurs (1 à 10) et 1 couleur spéciale Payoo (1 à 20).",
+      "pass_direction": "Avant chaque manche, chaque joueur passe un certain nombre de cartes au voisin (sens horaire ou antihoraire selon le nombre de joueurs ; 0 carte à 8 joueurs).",
+      "play_rules": "Obligation de fournir la couleur demandée ; à défaut, défausser librement. Le joueur ayant posé la carte la plus haute de la couleur demandée remporte le pli et mène le pli suivant.",
+      "scoring_details": {
+        "papayoo_card": {
+          "description": "Le Payoo de la manche vaut 40 points.",
+          "varies_each_round": true
+        },
+        "payoo_suit_cards": {
+          "description": "Chaque carte de la couleur Payoo vaut sa valeur faciale (1 à 20 points)."
+        },
+        "penalty_cards": {
+          "description": "Les cartes 7 des autres couleurs valent 7 points chacune."
+        }
+      },
+      "round_count_by_players": {
+        "3_to_4": 3,
+        "5_to_6": 2,
+        "7_to_8": 1
+      }
+    }
+  },
+  {
+    "id": "president",
+    "source": "built_in",
+    "name": "Président",
+    "players_min": 3,
+    "players_max": 6,
+    "scoring_kind": "hierarchy",
+    "winner": "president",
+    "target_score": null,
+    "initial_lives": null,
+    "rules": {
+      "objective": "Se débarrasser de toutes ses cartes avant les autres joueurs pour obtenir le statut de Président lors de la manche suivante.",
+      "deck": "Un ou deux jeux de 52 cartes selon le nombre de joueurs (ordre croissant des forces : 3 à 10, Valet, Dame, Roi, As, puis 2 comme carte la plus forte).",
+      "play_rules": "Le premier joueur pose 1 ou plusieurs cartes de même valeur. Les joueurs suivants doivent poser strictement plus de cartes de valeur supérieure ou égale, ou passer leur tour.",
+      "special_mechanics": {
+        "clear_pile": "Jouer un 2 (ou atteindre la valeur maximale) vide immédiatement la défausse et redonne la main au même joueur.",
+        "revolution": "Poser quatre cartes identiques d'un coup déclenche une révolution inversant temporairement la hiérarchie des cartes.",
+        "social_exchange": "Entre deux manches, échange des cartes entre Président et Trou du cul (2 meilleures contre 2 moins bonnes), et Vice-Président et Vice-Trou du cul (1 contre 1)."
+      },
+      "ranks": [
+        "president",
+        "vice_president",
+        "neutral",
+        "vice_scum",
+        "scum"
+      ]
+    }
+  },
+  {
+    "id": "scopa",
+    "source": "built_in",
+    "name": "Scopa",
+    "players_min": 2,
+    "players_max": 4,
+    "scoring_kind": "criteria",
+    "winner": "highest_score",
+    "target_score": 11,
+    "initial_lives": null,
+    "rules": {
+      "objective": "Atteindre ou dépasser le score cible de 11 points (en cas d'égalité au-delà de 11, la partie continue jusqu'à départage).",
+      "deck": "Jeu italien de 40 cartes (4 enseignes : Deniers, Coupes, Épées, Bâtons ; valeurs de 1 à 7 plus figure 8/Fante, 9/Cavallo, 10/Re).",
+      "deal_and_play": "3 cartes par joueur et 4 cartes face visible au centre. À son tour, le joueur pose une carte : s'il capture une carte de même valeur sur la table, il ramasse les deux ; s'il capture plusieurs cartes dont la somme vaut la carte jouée, il les ramasse ; sinon, sa carte reste sur la table.",
+      "scopa_rule": "Réaliser une « Scopa » consiste à vider entièrement la table lors d'une capture (sauf sur le tout dernier pli de la donne) : rapporte 1 point immédiat.",
+      "end_of_deal": "Lorsque la pioche est épuisée et les mains vides, le dernier joueur ayant effectué une capture ramasse les cartes restantes sur la table avant le décompte des points de donne.",
+      "criteria": [
+        {
+          "id": "scopa-carte",
+          "game_id": "scopa",
+          "label": "Carte (majorité de cartes ramassées)",
+          "points": 1,
+          "attribution": "most"
+        },
+        {
+          "id": "scopa-denari",
+          "game_id": "scopa",
+          "label": "Deniers (majorité de cartes Deniers)",
+          "points": 1,
+          "attribution": "most"
+        },
+        {
+          "id": "scopa-settebello",
+          "game_id": "scopa",
+          "label": "Settebello (7 de Deniers)",
+          "points": 1,
+          "attribution": "each"
+        },
+        {
+          "id": "scopa-primiera",
+          "game_id": "scopa",
+          "label": "Primiera (meilleure combinaison de 4 cartes, une par enseigne)",
+          "points": 1,
+          "attribution": "most"
+        },
+        {
+          "id": "scopa-scope",
+          "game_id": "scopa",
+          "label": "Scope réalisées pendant la donne",
+          "points": 1,
+          "attribution": "per_unit"
+        }
+      ]
+    }
+  },
+  {
+    "id": "bataille-corse",
+    "source": "built_in",
+    "name": "Bataille corse",
+    "players_min": 2,
+    "players_max": 8,
+    "scoring_kind": "winner",
+    "winner": "last_player_standing",
+    "target_score": null,
+    "initial_lives": null,
+    "rules": {
+      "objective": "Remporter l'ensemble des cartes du paquet en étant le dernier joueur en lice.",
+      "deck": "Jeu standard de 52 cartes distribué intégralement et équitablement entre les joueurs (paquets gardés faces cachées).",
+      "play_rules": "Chacun retourne à tour de rôle la carte du dessus de son paquet dans le pot central. Si aucune carte spéciale n'est jouée, le tour continue.",
+      "special_cards": {
+        "as": "Oblige le joueur suivant à poser 4 cartes face visible (ou jusqu'à ce qu'il pose une figure/As). Si aucune carte spéciale n'apparaît dans ces cartes, le joueur ayant joué l'As remporte tout le pot.",
+        "roi": "Oblige le joueur suivant à poser 3 cartes face visible selon le même principe de reprise du pot.",
+        "dame": "Oblige le joueur suivant à poser 2 cartes face visible selon le même principe de reprise du pot.",
+        "valet": "Oblige le joueur suivant à poser 1 carte face visible selon le même principe de reprise du pot."
+      },
+      "slap_rule": "La « tape » : si deux cartes de même valeur se suivent dans le pot (ou selon la variante pratiquée, comme un sandwich ou un doublé), le premier joueur à taper sur le tas remporte le pot ; taper à tort oblige à donner une carte au pot ou aux autres joueurs."
+    }
+  }
+]
