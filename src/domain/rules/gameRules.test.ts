@@ -17,6 +17,8 @@ const createSampleGame = (overrides: Partial<Game> = {}): Game => ({
   scoring_kind: 'points',
   winning_direction: 'highest',
   target_score: null,
+  end_condition: 'manual',
+  ranking_mode: 'score',
   ...overrides,
 });
 
@@ -157,6 +159,14 @@ describe('gameRules', () => {
       expect(getExpectedRoundsCount(game, 4)).toBe(3);
       expect(getExpectedRoundsCount(game, 5)).toBe(2);
       expect(getExpectedRoundsCount(game, 7)).toBeNull();
+    });
+
+    it('retourne null quand le nombre de manches est choisi dans la partie', () => {
+      const game = createSampleGame({
+        rules: { round_limit: { type: 'chosen', min: 1 } },
+      });
+
+      expect(getExpectedRoundsCount(game, 4)).toBeNull();
     });
 
     it('retourne null si playerCount est invalide (0, négatif ou non entier)', () => {

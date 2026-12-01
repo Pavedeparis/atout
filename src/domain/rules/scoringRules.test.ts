@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Criterion, Game, Match, Round } from '../entities';
 import {
+  computeMatchRanking,
   computeRanking,
   computeRoundScores,
   computeTotals,
   isGameOver,
+  isMatchOver,
   resolveRankLabel,
 } from './scoringRules';
 
@@ -18,20 +20,30 @@ const makeGame = (overrides: Partial<Game> = {}): Game => ({
   scoring_kind: 'points',
   winning_direction: 'highest',
   target_score: null,
+  end_condition: 'manual',
+  ranking_mode: 'score',
   ...overrides,
 });
 
-const makeMatch = (playerIds: string[], rounds: Round[] = []): Match => ({
+const makeMatch = (
+  playerIds: string[],
+  rounds: Round[] = [],
+  overrides: Partial<Match> = {},
+): Match => ({
   id: 'match-1',
   game_id: 'generic-game',
   status: 'in_progress',
   started_at: '2026-12-01T19:00:00.000Z',
   updated_at: '2026-12-01T19:00:00.000Z',
+  planned_rounds: null,
   participants: playerIds.map((player_id, index) => ({
     player_id,
     seat: index + 1,
+    active: true,
+    elimination_order: null,
   })),
   rounds,
+  ...overrides,
 });
 
 const makeRound = (position: number, input: Round['input']): Round => ({
@@ -223,6 +235,127 @@ describe('scoringRules', () => {
       });
       expect(isGameOver(perPlayerGame, { p1: 5, p2: 5 }, 1)).toBe(false);
       expect(isGameOver(perPlayerGame, { p1: 5, p2: 5 }, 2)).toBe(true);
+    });
+  });
+
+  describe('isGameOver avec plannedRounds', () => {
+    it('utilise le nombre de manches choisi pour la partie', () => {
+      const game = makeGame({
+        end_condition: 'rounds',
+        rules: { round_limit: { type: 'chosen', min: 1 } },
+      });
+
+      expect(isGameOver(game, { p1: 5, p2: 3 }, 2, 3)).toBe(false);
+      expect(isGameOver(game, { p1: 5, p2: 3 }, 3, 3)).toBe(true);
+    });
+
+    it('ignore un nombre de manches choisi invalide et retombe sur la configuration du jeu', () => {
+      const game = makeGame({
+        end_condition: 'rounds',
+        rules: { round_limit: { type: 'fixed', rounds: 2 } },
+      });
+
+      expect(isGameOver(game, { p1: 5, p2: 3 }, 2, 0)).toBe(true);
+    });
+  });
+
+  describe('isMatchOver(game, match)', () => {
+    it('termine une partie quand le nombre de manches choisi est atteint', () => {
+      const game = makeGame({
+        end_condition: 'rounds',
+        rules: { round_limit: { type: 'chosen', min: 1 } },
+      });
+      const rounds = [makeRound(1, { p1: 3, p2: 1 }), makeRound(2, { p1: 2, p2: 4 })];
+      const match = makeMatch(players, rounds, { planned_rounds: 2 });
+
+      expect(isMatchOver(game, { ...match, rounds: rounds.slice(0, 1) })).toBe(false);
+      expect(isMatchOver(game, match)).toBe(true);
+    });
+
+    it('termine une partie à cible via isMatchOver', () => {
+      const game = makeGame({ end_condition: 'target_score', target_score: 11 });
+      const match = makeMatch(players, [makeRound(1, { p1: 3, p2: 11, p3: 2 })]);
+
+      expect(isMatchOver(game, match)).toBe(true);
+    });
+
+    it('ne termine pas une partie à fin manuelle, même après plusieurs manches', () => {
+      const game = makeGame({ end_condition: 'manual' });
+      const match = makeMatch(players, [makeRound(1, { p1: 3, p2: 1, p3: 2 })]);
+
+      expect(isMatchOver(game, match)).toBe(false);
+    });
+
+    it('termine une partie par élimination lorsqu’il ne reste qu’un joueur actif', () => {
+      const game = makeGame({ end_condition: 'last_active_player' });
+      const match = makeMatch(players, [], {
+        participants: [
+          { player_id: 'p1', seat: 1, active: true, elimination_order: null },
+          { player_id: 'p2', seat: 2, active: true, elimination_order: null },
+          { player_id: 'p3', seat: 3, active: true, elimination_order: null },
+        ],
+      });
+
+      expect(isMatchOver(game, match)).toBe(false);
+
+      const twoActive = {
+        ...match,
+        participants: match.participants.map((participant) =>
+          participant.player_id === 'p3'
+            ? { ...participant, active: false, elimination_order: 1 }
+            : participant,
+        ),
+      };
+      expect(isMatchOver(game, twoActive)).toBe(false);
+
+      const oneActive = {
+        ...twoActive,
+        participants: twoActive.participants.map((participant) =>
+          participant.player_id === 'p2'
+            ? { ...participant, active: false, elimination_order: 2 }
+            : participant,
+        ),
+      };
+      expect(isMatchOver(game, oneActive)).toBe(true);
+    });
+
+    it('considère une partie déjà terminée ou abandonnée comme close', () => {
+      const game = makeGame({ end_condition: 'manual' });
+
+      expect(isMatchOver(game, makeMatch(players, [], { status: 'finished' }))).toBe(true);
+      expect(isMatchOver(game, makeMatch(players, [], { status: 'abandoned' }))).toBe(true);
+    });
+  });
+
+  describe('computeMatchRanking(game, match)', () => {
+    it('classe par points quand ranking_mode vaut score', () => {
+      const game = makeGame({ ranking_mode: 'score' });
+      const match = makeMatch(players, [makeRound(1, { p1: 3, p2: 7, p3: 5 })]);
+
+      expect(computeMatchRanking(game, match)).toEqual([
+        { player_id: 'p2', score: 7, rank: 1, tied: false, is_winner: true },
+        { player_id: 'p3', score: 5, rank: 2, tied: false, is_winner: false },
+        { player_id: 'p1', score: 3, rank: 3, tied: false, is_winner: false },
+      ]);
+    });
+
+    it('classe par ordre d’élimination quand ranking_mode vaut elimination', () => {
+      const game = makeGame({ ranking_mode: 'elimination' });
+      const match = makeMatch(players, [makeRound(1, { p1: 1, p2: 9, p3: 5 })], {
+        participants: [
+          { player_id: 'p1', seat: 1, active: true, elimination_order: null },
+          { player_id: 'p2', seat: 2, active: false, elimination_order: 1 },
+          { player_id: 'p3', seat: 3, active: false, elimination_order: 2 },
+        ],
+      });
+
+      const ranking = computeMatchRanking(game, match);
+
+      expect(ranking.map((standing) => standing.player_id)).toEqual(['p1', 'p3', 'p2']);
+      expect(ranking.map((standing) => standing.rank)).toEqual([1, 2, 3]);
+      expect(ranking[0].is_winner).toBe(true);
+      expect(ranking.slice(1).every((standing) => !standing.is_winner)).toBe(true);
+      expect(ranking.map((standing) => standing.score)).toEqual([1, 5, 9]);
     });
   });
 

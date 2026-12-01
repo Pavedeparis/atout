@@ -9,6 +9,12 @@ export type CriterionAttribution = 'most' | 'each' | 'per_unit';
 export type CriterionTiePolicy = 'none' | 'shared';
 export type WinningDirection = 'highest' | 'lowest';
 export type GameSource = 'builtin' | 'custom';
+export type EndCondition =
+  | 'rounds'
+  | 'target_score'
+  | 'last_active_player'
+  | 'manual';
+export type RankingMode = 'score' | 'elimination';
 
 export type JsonValue =
   | string
@@ -60,7 +66,9 @@ export interface RoundRange {
 export type RoundLimit =
   | { type: 'fixed'; rounds: number }
   | { type: 'per_player'; rounds: number }
-  | { type: 'by_player_count'; ranges: RoundRange[] };
+  | { type: 'by_player_count'; ranges: RoundRange[] }
+  /** Le nombre de manches est choisi au lancement de la partie. */
+  | { type: 'chosen'; min?: number; max?: number };
 
 /**
  * Configuration générique d'un jeu.
@@ -81,12 +89,18 @@ export interface Game {
   scoring_kind: ScoringKind;
   winning_direction: WinningDirection;
   target_score: number | null;
+  end_condition: EndCondition;
+  ranking_mode: RankingMode;
   criteria?: Criterion[];
 }
 
 export interface Participant {
   player_id: string;
   seat: number;
+  /** `false` quand le joueur n'a plus de cartes (ou est sorti du jeu). */
+  active: boolean;
+  /** Ordre d'élimination, utile pour le classement des jeux par élimination. */
+  elimination_order: number | null;
 }
 
 export interface Match {
@@ -95,6 +109,8 @@ export interface Match {
   status: MatchStatus;
   started_at: string;
   updated_at: string;
+  /** Nombre de manches choisi au lancement, ou `null` pour une fin manuelle. */
+  planned_rounds: number | null;
   participants: Participant[];
   rounds: Round[];
 }

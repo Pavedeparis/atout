@@ -9,6 +9,8 @@ const validRawGame = (overrides: Record<string, unknown> = {}): Record<string, u
   scoring_kind: 'points',
   winning_direction: 'highest',
   target_score: null,
+  end_condition: 'manual',
+  ranking_mode: 'score',
   rules: null,
   ...overrides,
 });
@@ -69,6 +71,36 @@ describe('JsonGameRepository', () => {
         new JsonGameRepository([
           validRawGame({ id: 'duplicate' }),
           validRawGame({ id: 'duplicate' }),
+        ]),
+    ).toThrow(/games\.json/);
+  });
+
+  it('accepte un nombre de manches choisi au lancement de la partie', () => {
+    const repo = new JsonGameRepository([
+      validRawGame({
+        end_condition: 'rounds',
+        rules: { round_limit: { type: 'chosen', min: 1 } },
+      }),
+    ]);
+
+    expect(repo.findById('test-game')?.rules?.round_limit).toEqual({
+      type: 'chosen',
+      min: 1,
+    });
+  });
+
+  it('rejette une fin par manches sans round_limit et une fin par cible sans target_score', () => {
+    expect(
+      () =>
+        new JsonGameRepository([
+          validRawGame({ end_condition: 'rounds', rules: null }),
+        ]),
+    ).toThrow(/games\.json/);
+
+    expect(
+      () =>
+        new JsonGameRepository([
+          validRawGame({ end_condition: 'target_score', target_score: null }),
         ]),
     ).toThrow(/games\.json/);
   });

@@ -2,8 +2,10 @@ import type {
   Criterion,
   CriterionAttribution,
   CriterionTiePolicy,
+  EndCondition,
   Game,
   GameRules,
+  RankingMode,
   RoundLimit,
   RoundRange,
   ScoringKind,
@@ -35,12 +37,25 @@ const VALID_WINNING_DIRECTIONS: ReadonlySet<WinningDirection> = new Set([
   'lowest',
 ]);
 
+const VALID_END_CONDITIONS: ReadonlySet<EndCondition> = new Set([
+  'rounds',
+  'target_score',
+  'last_active_player',
+  'manual',
+]);
+
+const VALID_RANKING_MODES: ReadonlySet<RankingMode> = new Set([
+  'score',
+  'elimination',
+]);
+
 type RoundLimitType = RoundLimit['type'];
 
 const VALID_ROUND_LIMIT_TYPES: ReadonlySet<RoundLimitType> = new Set([
   'fixed',
   'per_player',
   'by_player_count',
+  'chosen',
 ]);
 
 function fail(message: string): never {
@@ -140,6 +155,26 @@ function normalizeRoundLimit(raw: unknown): RoundLimit | undefined {
         type: 'per_player',
         rounds: readInteger(raw.rounds, 'rules.round_limit.rounds', 1),
       };
+    case 'chosen': {
+      const min =
+        raw.min === undefined
+          ? undefined
+          : readInteger(raw.min, 'rules.round_limit.min', 1);
+      const max =
+        raw.max === undefined
+          ? undefined
+          : readInteger(raw.max, 'rules.round_limit.max', 1);
+
+      if (min !== undefined && max !== undefined && min > max) {
+        fail('"rules.round_limit.min" doit être inférieur ou égal à "max".');
+      }
+
+      return {
+        type: 'chosen',
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
+      };
+    }
     case 'by_player_count': {
       if (!Array.isArray(raw.ranges) || raw.ranges.length === 0) {
         fail('"rules.round_limit.ranges" doit être un tableau non vide.');
@@ -280,9 +315,27 @@ function normalizeGame(raw: unknown, index: number): Game {
     `${field}.winning_direction`,
     VALID_WINNING_DIRECTIONS,
   );
+  const endCondition = readEnum(
+    raw.end_condition,
+    `${field}.end_condition`,
+    VALID_END_CONDITIONS,
+  );
+  const rankingMode = readEnum(
+    raw.ranking_mode,
+    `${field}.ranking_mode`,
+    VALID_RANKING_MODES,
+  );
   const targetScore = readNullableScore(raw.target_score, `${field}.target_score`);
   const rules = normalizeRules(raw.rules);
   const criteria = normalizeCriteria(raw.criteria, scoringKind);
+
+  if (endCondition === 'rounds' && !rules?.round_limit) {
+    fail(`"${field}.rules.round_limit" est requis quand end_condition vaut "rounds".`);
+  }
+
+  if (endCondition === 'target_score' && targetScore === null) {
+    fail(`"${field}.target_score" est requis quand end_condition vaut "target_score".`);
+  }
 
   const roundLimit = rules?.round_limit;
   if (roundLimit?.type === 'by_player_count') {
@@ -306,6 +359,8 @@ function normalizeGame(raw: unknown, index: number): Game {
     scoring_kind: scoringKind,
     winning_direction: winningDirection,
     target_score: targetScore,
+    end_condition: endCondition,
+    ranking_mode: rankingMode,
     ...(criteria ? { criteria } : {}),
   };
 }

@@ -95,6 +95,9 @@ export function getExpectedRoundsCount(game: Game, playerCount: number): number 
         ? range.rounds
         : null;
     }
+    case 'chosen':
+      // Le nombre est stocké dans `Match.planned_rounds`, pas dans le jeu.
+      return null;
     default: {
       const exhaustiveCheck: never = roundLimit;
       return exhaustiveCheck;

@@ -218,13 +218,22 @@ export function isGameOver(
   game: Game,
   totals: Readonly<RoundScoreMap>,
   roundsCount = 0,
+  plannedRounds: number | null = null,
 ): boolean {
   const values = Object.values(totals).filter((value) => Number.isFinite(value));
   if (values.length === 0) {
     return false;
   }
 
-  const expectedRounds = getExpectedRoundsCount(game, values.length);
+  const chosenRounds =
+    plannedRounds !== null &&
+    Number.isInteger(plannedRounds) &&
+    plannedRounds > 0
+      ? plannedRounds
+      : null;
+  const expectedRounds =
+    chosenRounds ?? getExpectedRoundsCount(game, values.length);
+
   if (expectedRounds !== null && roundsCount >= expectedRounds) {
     return true;
   }
@@ -253,6 +262,37 @@ export function isGameOver(
       : Math.min(...values);
 
   return values.filter((score) => score === bestScore).length === 1;
+}
+
+/**
+ * Détermine si une partie est terminée à partir de son état complet.
+ * Gère les fins manuelles, les manches choisies et les jeux par élimination.
+ */
+export function isMatchOver(
+  game: Game,
+  match: Pick<
+    Match,
+    'status' | 'planned_rounds' | 'rounds' | 'participants'
+  >,
+): boolean {
+  if (match.status === 'finished' || match.status === 'abandoned') {
+    return true;
+  }
+
+  if (game.end_condition === 'manual') {
+    return false;
+  }
+
+  if (game.end_condition === 'last_active_player') {
+    return match.participants.filter((participant) => participant.active !== false)
+      .length <= 1;
+  }
+
+  const totals = computeTotals(game, match);
+  const plannedRounds =
+    game.end_condition === 'rounds' ? match.planned_rounds ?? null : null;
+
+  return isGameOver(game, totals, match.rounds.length, plannedRounds);
 }
 
 /**
@@ -307,4 +347,51 @@ export function computeRanking(
   }
 
   return standings;
+}
+
+/**
+ * Calcule le classement d'une partie selon son mode de classement :
+ * - `score` : classement par points (comportement historique) ;
+ * - `elimination` : les joueurs encore actifs devant, puis les éliminés
+ *   du dernier éliminé au premier.
+ */
+export function computeMatchRanking(
+  game: Game,
+  match: Pick<Match, 'rounds' | 'participants'>,
+): Standing[] {
+  const totals = computeTotals(game, match);
+
+  if (game.ranking_mode !== 'elimination') {
+    return computeRanking(game, totals);
+  }
+
+  const activeParticipants = match.participants.filter(
+    (participant) => participant.active !== false,
+  );
+  const eliminatedParticipants = match.participants
+    .filter((participant) => participant.active === false)
+    .sort(
+      (a, b) =>
+        (b.elimination_order ?? -1) - (a.elimination_order ?? -1),
+    );
+
+  const activeTotals: RoundScoreMap = {};
+  for (const participant of activeParticipants) {
+    activeTotals[participant.player_id] = totals[participant.player_id] ?? 0;
+  }
+
+  const activeStandings = computeRanking(game, activeTotals);
+  const lastActiveRank = activeStandings.at(-1)?.rank ?? 0;
+
+  const eliminatedStandings: Standing[] = eliminatedParticipants.map(
+    (participant, index) => ({
+      player_id: participant.player_id,
+      score: totals[participant.player_id] ?? 0,
+      rank: lastActiveRank + index + 1,
+      tied: false,
+      is_winner: false,
+    }),
+  );
+
+  return [...activeStandings, ...eliminatedStandings];
 }

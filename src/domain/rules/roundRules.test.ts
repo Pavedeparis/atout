@@ -12,6 +12,8 @@ const createGame = (overrides: Partial<Game> = {}): Game => ({
   scoring_kind: 'points',
   winning_direction: 'highest',
   target_score: null,
+  end_condition: 'manual',
+  ranking_mode: 'score',
   ...overrides,
 });
 
