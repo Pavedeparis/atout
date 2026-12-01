@@ -1,121 +1,342 @@
-import type { Criterion, CriterionAttribution, Game, ScoringKind } from '../../domain/entities';
+import type {
+  Criterion,
+  CriterionAttribution,
+  CriterionTiePolicy,
+  Game,
+  GameRules,
+  RoundLimit,
+  RoundRange,
+  ScoringKind,
+  WinningDirection,
+} from '../../domain/entities';
 import type { GameRepository } from '../../domain/ports/GameRepository';
 import rawGamesData from './games.json';
 
-const VALID_SCORING_KINDS: ReadonlySet<string> = new Set([
+const VALID_SCORING_KINDS: ReadonlySet<ScoringKind> = new Set([
   'winner',
   'hierarchy',
   'criteria',
   'points',
 ]);
 
-const VALID_ATTRIBUTIONS: ReadonlySet<string> = new Set([
+const VALID_ATTRIBUTIONS: ReadonlySet<CriterionAttribution> = new Set([
   'most',
   'each',
   'per_unit',
 ]);
 
+const VALID_TIE_POLICIES: ReadonlySet<CriterionTiePolicy> = new Set([
+  'none',
+  'shared',
+]);
+
+const VALID_WINNING_DIRECTIONS: ReadonlySet<WinningDirection> = new Set([
+  'highest',
+  'lowest',
+]);
+
+type RoundLimitType = RoundLimit['type'];
+
+const VALID_ROUND_LIMIT_TYPES: ReadonlySet<RoundLimitType> = new Set([
+  'fixed',
+  'per_player',
+  'by_player_count',
+]);
+
+function fail(message: string): never {
+  throw new Error(`[games.json] ${message}`);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function normalizeCriteria(rawCriteria: unknown, fallbackGameId: string): Criterion[] {
-  if (!Array.isArray(rawCriteria)) {
-    return [];
+function readString(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    fail(`"${field}" doit être une chaîne non vide.`);
   }
-
-  const normalized: Criterion[] = [];
-
-  for (const item of rawCriteria) {
-    if (!isRecord(item)) {
-      continue;
-    }
-
-    if (
-      typeof item.id !== 'string' ||
-      typeof item.label !== 'string' ||
-      typeof item.points !== 'number' ||
-      !Number.isFinite(item.points)
-    ) {
-      continue;
-    }
-
-    const attribution: CriterionAttribution | null =
-      typeof item.attribution === 'string' && VALID_ATTRIBUTIONS.has(item.attribution)
-        ? (item.attribution as CriterionAttribution)
-        : null;
-
-    normalized.push({
-      id: item.id,
-      game_id: typeof item.game_id === 'string' ? item.game_id : fallbackGameId,
-      label: item.label,
-      points: item.points,
-      attribution,
-    });
-  }
-
-  return normalized;
+  return value.trim();
 }
 
-function normalizeGame(raw: unknown): Game | null {
+function readInteger(value: unknown, field: string, minimum = 0): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum) {
+    fail(`"${field}" doit être un entier supérieur ou égal à ${minimum}.`);
+  }
+  return value;
+}
+
+function readFiniteNumber(value: unknown, field: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    fail(`"${field}" doit être un nombre fini.`);
+  }
+  return value;
+}
+
+function readNullableScore(value: unknown, field: string): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const score = readFiniteNumber(value, field);
+  if (score < 0) {
+    fail(`"${field}" doit être positif ou nul.`);
+  }
+  return score;
+}
+
+function readEnum<T extends string>(
+  value: unknown,
+  field: string,
+  allowed: ReadonlySet<T>,
+): T {
+  if (typeof value !== 'string' || !allowed.has(value as T)) {
+    fail(`"${field}" doit être l'une des valeurs : ${[...allowed].join(', ')}.`);
+  }
+  return value as T;
+}
+
+function normalizeRoundRange(raw: unknown, field: string): RoundRange {
   if (!isRecord(raw)) {
-    return null;
+    fail(`"${field}" doit être un objet.`);
   }
 
-  if (typeof raw.id !== 'string' || typeof raw.name !== 'string') {
-    return null;
+  const min = readInteger(raw.min, `${field}.min`, 1);
+  const max = readInteger(raw.max, `${field}.max`, 1);
+
+  if (min > max) {
+    fail(`"${field}.min" doit être inférieur ou égal à "${field}.max".`);
   }
 
-  const scoringKind: ScoringKind | null =
-    typeof raw.scoring_kind === 'string' && VALID_SCORING_KINDS.has(raw.scoring_kind)
-      ? (raw.scoring_kind as ScoringKind)
-      : null;
-
-  const game: Game = {
-    id: raw.id,
-    name: raw.name,
-    players_min: typeof raw.players_min === 'number' ? raw.players_min : 1,
-    players_max: typeof raw.players_max === 'number' ? raw.players_max : 1,
-    rules: (raw.rules as Game['rules']) ?? null,
-    scoring_kind: scoringKind,
-    winner: typeof raw.winner === 'string' ? raw.winner : null,
-    target_score: typeof raw.target_score === 'number' ? raw.target_score : null,
-    initial_lives: typeof raw.initial_lives === 'number' ? raw.initial_lives : null,
+  return {
+    min,
+    max,
+    rounds: readInteger(raw.rounds, `${field}.rounds`, 1),
   };
+}
 
-  if (scoringKind === 'criteria' || Array.isArray(raw.criteria)) {
-    game.criteria = normalizeCriteria(raw.criteria, raw.id);
+function normalizeRoundLimit(raw: unknown): RoundLimit | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
   }
 
-  return game;
+  if (!isRecord(raw)) {
+    fail('"rules.round_limit" doit être un objet.');
+  }
+
+  const type = readEnum(
+    raw.type,
+    'rules.round_limit.type',
+    VALID_ROUND_LIMIT_TYPES,
+  );
+
+  switch (type) {
+    case 'fixed':
+      return {
+        type: 'fixed',
+        rounds: readInteger(raw.rounds, 'rules.round_limit.rounds', 1),
+      };
+    case 'per_player':
+      return {
+        type: 'per_player',
+        rounds: readInteger(raw.rounds, 'rules.round_limit.rounds', 1),
+      };
+    case 'by_player_count': {
+      if (!Array.isArray(raw.ranges) || raw.ranges.length === 0) {
+        fail('"rules.round_limit.ranges" doit être un tableau non vide.');
+      }
+
+      const ranges = raw.ranges.map((item, index) =>
+        normalizeRoundRange(item, `rules.round_limit.ranges[${index}]`),
+      );
+
+      ranges.sort((a, b) => a.min - b.min);
+      for (let index = 1; index < ranges.length; index += 1) {
+        if (ranges[index].min <= ranges[index - 1].max) {
+          fail('"rules.round_limit.ranges" ne doit pas contenir de plages qui se chevauchent.');
+        }
+      }
+
+      return { type: 'by_player_count', ranges };
+    }
+    default: {
+      const exhaustiveCheck: never = type;
+      return exhaustiveCheck;
+    }
+  }
+}
+
+function normalizeCriterion(raw: unknown, index: number): Criterion {
+  const field = `criteria[${index}]`;
+
+  if (!isRecord(raw)) {
+    fail(`"${field}" doit être un objet.`);
+  }
+
+  const id = readString(raw.id, `${field}.id`);
+  const label = readString(raw.label, `${field}.label`);
+  const points = readFiniteNumber(raw.points, `${field}.points`);
+  const attribution = readEnum(
+    raw.attribution,
+    `${field}.attribution`,
+    VALID_ATTRIBUTIONS,
+  );
+
+  const tiePolicy =
+    raw.tie_policy === undefined || raw.tie_policy === null
+      ? undefined
+      : readEnum(raw.tie_policy, `${field}.tie_policy`, VALID_TIE_POLICIES);
+
+  if (tiePolicy !== undefined && attribution !== 'most') {
+    fail(`"${field}.tie_policy" n'est autorisé que pour l'attribution "most".`);
+  }
+
+  return {
+    id,
+    label,
+    points,
+    attribution,
+    ...(tiePolicy ? { tie_policy: tiePolicy } : {}),
+  };
+}
+
+function normalizeCriteria(
+  raw: unknown,
+  scoringKind: ScoringKind,
+): Criterion[] | undefined {
+  if (raw === undefined || raw === null) {
+    if (scoringKind === 'criteria') {
+      fail('Un jeu "criteria" doit définir "criteria".');
+    }
+    return undefined;
+  }
+
+  if (!Array.isArray(raw)) {
+    fail('"criteria" doit être un tableau.');
+  }
+
+  const criteria = raw.map((item, index) => normalizeCriterion(item, index));
+
+  if (criteria.length === 0 && scoringKind === 'criteria') {
+    fail('Un jeu "criteria" doit définir au moins un critère.');
+  }
+
+  const ids = new Set<string>();
+  for (const criterion of criteria) {
+    if (ids.has(criterion.id)) {
+      fail(`Critère dupliqué : "${criterion.id}".`);
+    }
+    ids.add(criterion.id);
+  }
+
+  return criteria;
+}
+
+function normalizeRules(raw: unknown): GameRules | null {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+
+  if (!isRecord(raw)) {
+    fail('"rules" doit être un objet ou null.');
+  }
+
+  const { round_limit, ...descriptiveRules } = raw;
+  const roundLimit = normalizeRoundLimit(round_limit);
+
+  const rules: GameRules = {};
+  for (const [key, value] of Object.entries(descriptiveRules)) {
+    rules[key] = value as GameRules[string];
+  }
+
+  if (roundLimit) {
+    rules.round_limit = roundLimit;
+  }
+
+  return rules;
+}
+
+function normalizeGame(raw: unknown, index: number): Game {
+  if (!isRecord(raw)) {
+    fail(`Le jeu à l'index ${index} doit être un objet.`);
+  }
+
+  const id = readString(raw.id, `games[${index}].id`);
+  const field = `games[${index}] (${id})`;
+  const name = readString(raw.name, `${field}.name`);
+  const playersMin = readInteger(raw.players_min, `${field}.players_min`, 1);
+  const playersMax = readInteger(raw.players_max, `${field}.players_max`, 1);
+
+  if (playersMin > playersMax) {
+    fail(`"${field}.players_min" doit être inférieur ou égal à "players_max".`);
+  }
+
+  const scoringKind = readEnum(
+    raw.scoring_kind,
+    `${field}.scoring_kind`,
+    VALID_SCORING_KINDS,
+  );
+  const winningDirection = readEnum(
+    raw.winning_direction,
+    `${field}.winning_direction`,
+    VALID_WINNING_DIRECTIONS,
+  );
+  const targetScore = readNullableScore(raw.target_score, `${field}.target_score`);
+  const rules = normalizeRules(raw.rules);
+  const criteria = normalizeCriteria(raw.criteria, scoringKind);
+
+  const roundLimit = rules?.round_limit;
+  if (roundLimit?.type === 'by_player_count') {
+    for (let playerCount = playersMin; playerCount <= playersMax; playerCount += 1) {
+      const covered = roundLimit.ranges.some(
+        (range) => playerCount >= range.min && playerCount <= range.max,
+      );
+      if (!covered) {
+        fail(`"${field}.rules.round_limit" ne couvre pas ${playerCount} joueurs.`);
+      }
+    }
+  }
+
+  return {
+    id,
+    source: 'builtin',
+    name,
+    players_min: playersMin,
+    players_max: playersMax,
+    rules,
+    scoring_kind: scoringKind,
+    winning_direction: winningDirection,
+    target_score: targetScore,
+    ...(criteria ? { criteria } : {}),
+  };
 }
 
 export class JsonGameRepository implements GameRepository {
   private readonly games: Game[];
 
   constructor(sourceData: unknown = rawGamesData) {
-    const items = Array.isArray(sourceData) ? sourceData : [];
-    this.games = items
-      .map(normalizeGame)
-      .filter((game): game is Game => game !== null);
+    if (!Array.isArray(sourceData)) {
+      fail('Le catalogue doit être un tableau de jeux.');
+    }
+
+    const games = sourceData.map((raw, index) => normalizeGame(raw, index));
+    const ids = new Set<string>();
+
+    for (const game of games) {
+      if (ids.has(game.id)) {
+        fail(`Identifiant de jeu dupliqué : "${game.id}".`);
+      }
+      ids.add(game.id);
+    }
+
+    this.games = games;
   }
 
   findAll(): Game[] {
-    return this.games.map((game) => ({
-      ...game,
-      criteria: game.criteria ? game.criteria.map((criterion) => ({ ...criterion })) : undefined,
-    }));
+    return this.games.map((game) => structuredClone(game));
   }
 
   findById(id: string): Game | null {
     const found = this.games.find((game) => game.id === id);
-    if (!found) {
-      return null;
-    }
-
-    return {
-      ...found,
-      criteria: found.criteria ? found.criteria.map((criterion) => ({ ...criterion })) : undefined,
-    };
+    return found ? structuredClone(found) : null;
   }
 }

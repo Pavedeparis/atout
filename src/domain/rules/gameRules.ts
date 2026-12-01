@@ -24,15 +24,15 @@ export function normalizeText(value: string): string {
 export function filterGames(games: readonly Game[], query: string): Game[] {
   const normalizedQuery = normalizeText(query);
 
-  const matches = !normalizedQuery
-    ? games
-    : games.filter((game) => {
-        const name = normalizeText(game.name);
-        const id = normalizeText(game.id);
-        return name.includes(normalizedQuery) || id.includes(normalizedQuery);
-      });
+  if (!normalizedQuery) {
+    return [...games];
+  }
 
-  return matches.map((game) => ({ ...game }));
+  return games.filter((game) => {
+    const name = normalizeText(game.name);
+    const id = normalizeText(game.id);
+    return name.includes(normalizedQuery) || id.includes(normalizedQuery);
+  });
 }
 
 /**
@@ -47,22 +47,14 @@ export function canStartMatch(game: Game, playerCount: number): RuleCheckResult 
     };
   }
 
-  if (
-    typeof game.players_min === 'number' &&
-    Number.isInteger(game.players_min) &&
-    playerCount < game.players_min
-  ) {
+  if (playerCount < game.players_min) {
     return {
       valid: false,
       reason: `Nombre de joueurs insuffisant (minimum : ${game.players_min}).`,
     };
   }
 
-  if (
-    typeof game.players_max === 'number' &&
-    Number.isInteger(game.players_max) &&
-    playerCount > game.players_max
-  ) {
+  if (playerCount > game.players_max) {
     return {
       valid: false,
       reason: `Nombre de joueurs trop élevé (maximum : ${game.players_max}).`,
@@ -73,36 +65,39 @@ export function canStartMatch(game: Game, playerCount: number): RuleCheckResult 
 }
 
 /**
- * Retourne un nombre de manches prévu uniquement lorsqu'une règle générique
- * l'explicite dans la configuration du jeu, ou `null` sinon (partie libre / à seuil).
+ * Retourne le nombre de manches prévu par la configuration du jeu, ou `null`
+ * lorsque le jeu n'impose pas de limite de manches.
  */
 export function getExpectedRoundsCount(game: Game, playerCount: number): number | null {
   if (!Number.isInteger(playerCount) || playerCount <= 0) {
     return null;
   }
 
-  const rules = game.rules;
-  if (!rules || typeof rules !== 'object' || Array.isArray(rules)) {
+  const roundLimit = game.rules?.round_limit;
+  if (!roundLimit) {
     return null;
   }
 
-  const record = rules as Record<string, unknown>;
-
-  if (
-    typeof record.fixed_rounds === 'number' &&
-    Number.isInteger(record.fixed_rounds) &&
-    record.fixed_rounds > 0
-  ) {
-    return record.fixed_rounds;
+  switch (roundLimit.type) {
+    case 'fixed':
+      return Number.isInteger(roundLimit.rounds) && roundLimit.rounds > 0
+        ? roundLimit.rounds
+        : null;
+    case 'per_player':
+      return Number.isInteger(roundLimit.rounds) && roundLimit.rounds > 0
+        ? roundLimit.rounds * playerCount
+        : null;
+    case 'by_player_count': {
+      const range = roundLimit.ranges.find(
+        (candidate) => playerCount >= candidate.min && playerCount <= candidate.max,
+      );
+      return range && Number.isInteger(range.rounds) && range.rounds > 0
+        ? range.rounds
+        : null;
+    }
+    default: {
+      const exhaustiveCheck: never = roundLimit;
+      return exhaustiveCheck;
+    }
   }
-
-  if (
-    typeof record.rounds_per_player === 'number' &&
-    Number.isInteger(record.rounds_per_player) &&
-    record.rounds_per_player > 0
-  ) {
-    return record.rounds_per_player * playerCount;
-  }
-
-  return null;
 }

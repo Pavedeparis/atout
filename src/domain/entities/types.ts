@@ -6,6 +6,9 @@
 export type ScoringKind = 'winner' | 'hierarchy' | 'criteria' | 'points';
 export type MatchStatus = 'in_progress' | 'paused' | 'finished' | 'abandoned';
 export type CriterionAttribution = 'most' | 'each' | 'per_unit';
+export type CriterionTiePolicy = 'none' | 'shared';
+export type WinningDirection = 'highest' | 'lowest';
+export type GameSource = 'builtin' | 'custom';
 
 export type JsonValue =
   | string
@@ -35,59 +38,73 @@ export type RoundInput =
   | WinnerRoundInput;
 
 export interface Round {
-  match_id: string;
   position: number;
-  input: RoundInput | JsonObject | JsonValue | null;
+  input: RoundInput | null;
 }
 
 export interface Criterion {
   id: string;
-  game_id: string;
   label: string;
   points: number;
-  attribution: CriterionAttribution | null;
+  attribution: CriterionAttribution;
+  /** Politique d'égalité pour l'attribution `most`. Par défaut : `none`. */
+  tie_policy?: CriterionTiePolicy;
+}
+
+export interface RoundRange {
+  min: number;
+  max: number;
+  rounds: number;
+}
+
+export type RoundLimit =
+  | { type: 'fixed'; rounds: number }
+  | { type: 'per_player'; rounds: number }
+  | { type: 'by_player_count'; ranges: RoundRange[] };
+
+/**
+ * Configuration générique d'un jeu.
+ * Les clés connues sont typées ; les clés descriptives restent libres.
+ */
+export interface GameRules {
+  round_limit?: RoundLimit;
+  [key: string]: JsonValue | RoundLimit | undefined;
 }
 
 export interface Game {
   id: string;
+  source: GameSource;
   name: string;
   players_min: number;
   players_max: number;
-  rules: JsonObject | JsonValue | null;
-  scoring_kind: ScoringKind | null;
-  winner: string | null;
+  rules: GameRules | null;
+  scoring_kind: ScoringKind;
+  winning_direction: WinningDirection;
   target_score: number | null;
-  initial_lives: number | null;
   criteria?: Criterion[];
 }
 
 export interface Participant {
-  match_id: string;
   player_id: string;
-  seat: number | null;
+  seat: number;
 }
 
 export interface Match {
   id: string;
   game_id: string;
-  scoring: JsonObject | JsonValue | null;
-  status: MatchStatus | null;
-  started_at: string | Date | null;
-  updated_at: string | Date | null;
-  participants?: Participant[];
-  rounds?: Round[];
+  status: MatchStatus;
+  started_at: string;
+  updated_at: string;
+  participants: Participant[];
+  rounds: Round[];
 }
 
 export interface Standing {
   player_id: string;
   score: number;
   rank: number;
-  tied?: boolean;
-}
-
-export interface Result {
-  match_id: string;
-  standings: Standing[] | JsonObject | JsonValue | null;
+  tied: boolean;
+  is_winner: boolean;
 }
 
 export interface Player {

@@ -6,6 +6,7 @@ import type {
   ScoringKind,
   Standing,
 } from '../entities';
+import { getExpectedRoundsCount } from './gameRules';
 
 export type RoundScoreMap = Record<string, number>;
 
@@ -15,8 +16,100 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 const toFiniteNumber = (value: unknown, fallback = 0): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-const getCriteriaList = (game: Game): Criterion[] =>
-  Array.isArray(game.criteria) ? game.criteria : [];
+const toCriterionNumber = (value: unknown): number => {
+  if (typeof value === 'boolean') {
+    return value ? 1 : 0;
+  }
+  return toFiniteNumber(value, 0);
+};
+
+const getCriteriaList = (game: Game): Criterion[] => game.criteria ?? [];
+
+function computeCriteriaRoundScores(
+  game: Game,
+  playerIds: readonly string[],
+  roundInput: Record<string, unknown>,
+): RoundScoreMap {
+  const criteria = getCriteriaList(game);
+  const mostAwardsByCriterion = new Map<string, Map<string, number>>();
+
+  // Pré-calcul des gagnants pour les critères `most`, afin de gérer les égalités.
+  for (const criterion of criteria) {
+    if (criterion.attribution !== 'most') {
+      continue;
+    }
+
+    const perPlayerValues = new Map<string, number>();
+    let maxValue = Number.NEGATIVE_INFINITY;
+
+    for (const playerId of playerIds) {
+      const playerEntry = isPlainObject(roundInput[playerId])
+        ? (roundInput[playerId] as Record<string, unknown>)
+        : {};
+      const numericValue = toCriterionNumber(playerEntry[criterion.id]);
+
+      perPlayerValues.set(playerId, numericValue);
+      if (numericValue > maxValue) {
+        maxValue = numericValue;
+      }
+    }
+
+    const awards = new Map<string, number>();
+    if (Number.isFinite(maxValue) && maxValue > 0) {
+      const leaders = [...perPlayerValues.entries()].filter(
+        ([, value]) => value === maxValue,
+      );
+      const tiePolicy = criterion.tie_policy ?? 'none';
+
+      if (leaders.length === 1 || tiePolicy === 'shared') {
+        for (const [playerId] of leaders) {
+          awards.set(playerId, toFiniteNumber(criterion.points, 0));
+        }
+      }
+    }
+
+    mostAwardsByCriterion.set(criterion.id, awards);
+  }
+
+  const scores: RoundScoreMap = {};
+
+  for (const playerId of playerIds) {
+    const playerEntry = isPlainObject(roundInput[playerId])
+      ? (roundInput[playerId] as Record<string, unknown>)
+      : {};
+    let totalForRound = 0;
+
+    for (const criterion of criteria) {
+      const rawValue = playerEntry[criterion.id];
+      const points = toFiniteNumber(criterion.points, 0);
+
+      switch (criterion.attribution) {
+        case 'each':
+          if (
+            rawValue === true ||
+            (typeof rawValue === 'number' && Number.isFinite(rawValue) && rawValue > 0)
+          ) {
+            totalForRound += points;
+          }
+          break;
+        case 'per_unit':
+          totalForRound += Math.max(0, toCriterionNumber(rawValue)) * points;
+          break;
+        case 'most':
+          totalForRound += mostAwardsByCriterion.get(criterion.id)?.get(playerId) ?? 0;
+          break;
+        default: {
+          const exhaustiveCheck: never = criterion.attribution;
+          throw new Error(`Attribution non supportée : "${String(exhaustiveCheck)}".`);
+        }
+      }
+    }
+
+    scores[playerId] = toFiniteNumber(totalForRound, 0);
+  }
+
+  return scores;
+}
 
 /**
  * Calcule les scores d'une manche selon le mode de comptage du jeu (V6a, V6b, V6c).
@@ -36,139 +129,72 @@ export function computeRoundScores(
     return scores;
   }
 
-  const kind: ScoringKind = game.scoring_kind ?? 'points';
+  const kind: ScoringKind = game.scoring_kind;
 
-  if (kind === 'points') {
-    for (const playerId of playerIds) {
-      scores[playerId] = toFiniteNumber(roundInput[playerId], 0);
-    }
-    return scores;
-  }
-
-  if (kind === 'winner') {
-    const winnerId =
-      typeof roundInput.winner_id === 'string' ? roundInput.winner_id : null;
-    if (winnerId && Object.prototype.hasOwnProperty.call(scores, winnerId)) {
-      scores[winnerId] = 1;
-    }
-    return scores;
-  }
-
-  if (kind === 'hierarchy') {
-    const n = playerIds.length;
-    for (const playerId of playerIds) {
-      const rawRank = roundInput[playerId];
-      if (typeof rawRank === 'number' && Number.isInteger(rawRank) && rawRank >= 1 && rawRank <= n) {
-        scores[playerId] = n - rawRank;
-      } else {
-        scores[playerId] = 0;
+  switch (kind) {
+    case 'points':
+      for (const playerId of playerIds) {
+        scores[playerId] = toFiniteNumber(roundInput[playerId], 0);
       }
-    }
-    return scores;
-  }
+      return scores;
 
-  // kind === 'criteria'
-  const criteria = getCriteriaList(game);
-
-  // Pré-calcul des totaux pour les critères en attribution 'most' (gestion des égalités)
-  const mostTotalsByCriterion = new Map<string, Map<string, number>>();
-  for (const criterion of criteria) {
-    if (criterion.attribution !== 'most') continue;
-
-    const perPlayerValues = new Map<string, number>();
-    let maxVal = Number.NEGATIVE_INFINITY;
-
-    for (const playerId of playerIds) {
-      const playerEntry = isPlainObject(roundInput[playerId])
-        ? (roundInput[playerId] as Record<string, unknown>)
-        : {};
-      const rawVal = playerEntry[criterion.id];
-      const numericVal =
-        typeof rawVal === 'boolean'
-          ? rawVal
-            ? 1
-            : 0
-          : toFiniteNumber(rawVal, 0);
-
-      perPlayerValues.set(playerId, numericVal);
-      if (numericVal > maxVal) {
-        maxVal = numericVal;
+    case 'winner': {
+      const winnerId =
+        typeof roundInput.winner_id === 'string' ? roundInput.winner_id : null;
+      if (winnerId && Object.prototype.hasOwnProperty.call(scores, winnerId)) {
+        scores[winnerId] = 1;
       }
+      return scores;
     }
 
-    const winners = new Map<string, number>();
-    if (Number.isFinite(maxVal) && maxVal > 0) {
-      for (const [playerId, val] of perPlayerValues.entries()) {
-        if (val === maxVal) {
-          winners.set(playerId, toFiniteNumber(criterion.points, 0));
-        }
+    case 'hierarchy': {
+      const playerCount = playerIds.length;
+      for (const playerId of playerIds) {
+        const rawRank = roundInput[playerId];
+        scores[playerId] =
+          typeof rawRank === 'number' &&
+          Number.isInteger(rawRank) &&
+          rawRank >= 1 &&
+          rawRank <= playerCount
+            ? playerCount - rawRank
+            : 0;
       }
-    }
-    mostTotalsByCriterion.set(criterion.id, winners);
-  }
-
-  for (const playerId of playerIds) {
-    const playerEntry = isPlainObject(roundInput[playerId])
-      ? (roundInput[playerId] as Record<string, unknown>)
-      : {};
-    let totalForRound = 0;
-
-    for (const criterion of criteria) {
-      const rawVal = playerEntry[criterion.id];
-      const pts = toFiniteNumber(criterion.points, 0);
-      const attribution = criterion.attribution ?? 'each';
-
-      if (attribution === 'each') {
-        if (rawVal === true) {
-          totalForRound += pts;
-        } else if (typeof rawVal === 'number' && Number.isFinite(rawVal) && rawVal > 0) {
-          totalForRound += pts;
-        }
-      } else if (attribution === 'per_unit') {
-        const units =
-          typeof rawVal === 'boolean'
-            ? rawVal
-              ? 1
-              : 0
-            : Math.max(0, toFiniteNumber(rawVal, 0));
-        totalForRound += units * pts;
-      } else if (attribution === 'most') {
-        const mostAward = mostTotalsByCriterion.get(criterion.id)?.get(playerId) ?? 0;
-        totalForRound += mostAward;
-      }
+      return scores;
     }
 
-    scores[playerId] = toFiniteNumber(totalForRound, 0);
-  }
+    case 'criteria':
+      return computeCriteriaRoundScores(game, playerIds, roundInput);
 
-  return scores;
+    default: {
+      const exhaustiveCheck: never = kind;
+      throw new Error(`Mode de comptage non supporté : "${String(exhaustiveCheck)}".`);
+    }
+  }
 }
 
 /**
- * Recalcule les scores cumulés de chaque joueur depuis l'ensemble des manches (`match.rounds`).
+ * Recalcule les scores cumulés de chaque participant depuis `match.rounds`.
  */
 export function computeTotals(
   game: Game,
   match: Pick<Match, 'rounds' | 'participants'>,
-  playerIds?: readonly string[],
 ): RoundScoreMap {
-  const resolvedPlayerIds =
-    playerIds && playerIds.length > 0
-      ? [...playerIds]
-      : (match.participants ?? []).map((p) => p.player_id);
-
+  const playerIds = match.participants.map((participant) => participant.player_id);
   const totals: RoundScoreMap = {};
-  for (const id of resolvedPlayerIds) {
-    totals[id] = 0;
+  for (const playerId of playerIds) {
+    totals[playerId] = 0;
   }
 
   const rounds: readonly Round[] = Array.isArray(match.rounds) ? match.rounds : [];
   const orderedRounds = [...rounds].sort((a, b) => a.position - b.position);
 
   for (const round of orderedRounds) {
-    const roundScores = computeRoundScores(game, resolvedPlayerIds, round.input);
-    for (const id of resolvedPlayerIds) {
-      totals[id] = toFiniteNumber((totals[id] ?? 0) + (roundScores[id] ?? 0), 0);
+    const roundScores = computeRoundScores(game, playerIds, round.input);
+    for (const playerId of playerIds) {
+      totals[playerId] = toFiniteNumber(
+        (totals[playerId] ?? 0) + (roundScores[playerId] ?? 0),
+        0,
+      );
     }
   }
 
@@ -186,82 +212,97 @@ export function resolveRankLabel(rank: number): string {
 }
 
 /**
- * Détermine si la partie est terminée selon les règles génériques configurées sur le jeu.
+ * Détermine si la partie est terminée selon la configuration du jeu.
  */
 export function isGameOver(
   game: Game,
   totals: Readonly<RoundScoreMap>,
   roundsCount = 0,
 ): boolean {
-  const values = Object.values(totals).filter((v) => Number.isFinite(v));
-
-  if (
-    typeof game.target_score === 'number' &&
-    Number.isFinite(game.target_score) &&
-    values.length > 0
-  ) {
-    const direction = game.winner === 'lowest' ? 'lowest' : 'highest';
-    if (direction === 'highest') {
-      return values.some((score) => score >= game.target_score!);
-    }
-    return values.some((score) => score <= game.target_score!);
+  const values = Object.values(totals).filter((value) => Number.isFinite(value));
+  if (values.length === 0) {
+    return false;
   }
 
-  if (game.rules && typeof game.rules === 'object' && !Array.isArray(game.rules)) {
-    const record = game.rules as Record<string, unknown>;
-    if (
-      typeof record.max_rounds === 'number' &&
-      Number.isInteger(record.max_rounds) &&
-      record.max_rounds > 0
-    ) {
-      return roundsCount >= record.max_rounds;
-    }
+  const expectedRounds = getExpectedRoundsCount(game, values.length);
+  if (expectedRounds !== null && roundsCount >= expectedRounds) {
+    return true;
   }
 
-  return false;
+  if (game.target_score === null) {
+    return false;
+  }
+
+  // Une cible ne peut être atteinte qu'après au moins une manche.
+  if (roundsCount <= 0) {
+    return false;
+  }
+
+  const targetReached =
+    game.winning_direction === 'highest'
+      ? values.some((score) => score >= game.target_score!)
+      : values.some((score) => score <= game.target_score!);
+
+  if (!targetReached) {
+    return false;
+  }
+
+  const bestScore =
+    game.winning_direction === 'highest'
+      ? Math.max(...values)
+      : Math.min(...values);
+
+  return values.filter((score) => score === bestScore).length === 1;
 }
 
 /**
- * Calcule le classement trié selon le sens de victoire (`highest` par défaut, ou `lowest`),
- * en gérant les égalités (`tied` et rang partagé).
+ * Calcule le classement trié selon le sens de victoire, en gérant les égalités.
  */
 export function computeRanking(
   game: Game,
   totals: Readonly<RoundScoreMap>,
 ): Standing[] {
-  const direction = game.winner === 'lowest' ? 'lowest' : 'highest';
+  const entries = Object.entries(totals)
+    .map(([player_id, score]) => ({
+      player_id,
+      score: toFiniteNumber(score, 0),
+    }))
+    .sort((a, b) => {
+      const scoreDifference =
+        game.winning_direction === 'lowest'
+          ? a.score - b.score
+          : b.score - a.score;
 
-  const entries = Object.entries(totals).map(([player_id, score]) => ({
-    player_id,
-    score: toFiniteNumber(score, 0),
-  }));
+      if (scoreDifference !== 0) {
+        return scoreDifference;
+      }
 
-  entries.sort((a, b) =>
-    direction === 'lowest' ? a.score - b.score : b.score - a.score,
-  );
+      return a.player_id < b.player_id ? -1 : a.player_id > b.player_id ? 1 : 0;
+    });
 
   const standings: Standing[] = [];
-  for (let i = 0; i < entries.length; i += 1) {
-    const current = entries[i];
-    const prev = i > 0 ? entries[i - 1] : null;
-    const next = i < entries.length - 1 ? entries[i + 1] : null;
+  for (let index = 0; index < entries.length; index += 1) {
+    const current = entries[index];
+    const previous = index > 0 ? entries[index - 1] : null;
+    const next = index < entries.length - 1 ? entries[index + 1] : null;
 
-    const sameAsPrev = prev !== null && prev.score === current.score;
+    const sameAsPrevious = previous !== null && previous.score === current.score;
     const sameAsNext = next !== null && next.score === current.score;
-    const tied = sameAsPrev || sameAsNext;
+    const tied = sameAsPrevious || sameAsNext;
 
     const rank =
-      i === 0
+      index === 0
         ? 1
-        : sameAsPrev && standings.length > 0
-          ? standings[i - 1].rank
-          : i + 1;
+        : sameAsPrevious
+          ? standings[index - 1].rank
+          : index + 1;
 
     standings.push({
       player_id: current.player_id,
       score: current.score,
       rank,
       tied,
+      is_winner: rank === 1,
     });
   }
 

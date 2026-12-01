@@ -1,14 +1,93 @@
 import { describe, expect, it } from 'vitest';
 import { JsonGameRepository } from './JsonGameRepository';
 
+const validRawGame = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: 'test-game',
+  name: 'Jeu Test',
+  players_min: 2,
+  players_max: 4,
+  scoring_kind: 'points',
+  winning_direction: 'highest',
+  target_score: null,
+  rules: null,
+  ...overrides,
+});
+
 describe('JsonGameRepository', () => {
-  it('charge les 4 jeux modèles et retourne null pour un id inexistant', () => {
+  it('charge les 4 jeux modèles, tous marqués comme builtin', () => {
     const repo = new JsonGameRepository();
     const games = repo.findAll();
 
-    console.log('JsonGameRepository games:', games.map((g) => g.id));
-
     expect(games).toHaveLength(4);
+    expect(games.map((game) => game.id)).toEqual([
+      'papayoo',
+      'president',
+      'scopa',
+      'bataille-corse',
+    ]);
+    expect(games.every((game) => game.source === 'builtin')).toBe(true);
+  });
+
+  it('retourne null pour un identifiant inexistant et le jeu attendu sinon', () => {
+    const repo = new JsonGameRepository();
+
     expect(repo.findById('inexistant')).toBeNull();
+
+    const scopa = repo.findById('scopa');
+    expect(scopa).not.toBeNull();
+    expect(scopa!.winning_direction).toBe('highest');
+    expect(scopa!.target_score).toBe(11);
+
+    const mostCriteria = scopa!.criteria?.filter((criterion) => criterion.attribution === 'most') ?? [];
+    expect(mostCriteria.length).toBeGreaterThan(0);
+    expect(mostCriteria.every((criterion) => criterion.tie_policy === 'none')).toBe(true);
+  });
+
+  it('renvoie des copies profondes depuis findAll et findById', () => {
+    const repo = new JsonGameRepository();
+
+    const firstRead = repo.findAll();
+    firstRead[0].name = 'Modifié';
+    firstRead[0].rules!.objective = 'Modifié';
+
+    const secondRead = repo.findAll();
+    expect(secondRead[0].name).toBe('Papayoo');
+    expect(secondRead[0].rules!.objective).not.toBe('Modifié');
+
+    const game = repo.findById('papayoo');
+    game!.rules!.objective = 'Modifié';
+    expect(repo.findById('papayoo')!.rules!.objective).not.toBe('Modifié');
+  });
+
+  it('rejette un catalogue invalide en indiquant games.json', () => {
+    expect(() => new JsonGameRepository([{ id: 'broken' }])).toThrow(/games\.json/);
+  });
+
+  it('rejette un identifiant de jeu dupliqué', () => {
+    expect(
+      () =>
+        new JsonGameRepository([
+          validRawGame({ id: 'duplicate' }),
+          validRawGame({ id: 'duplicate' }),
+        ]),
+    ).toThrow(/games\.json/);
+  });
+
+  it('rejette une limite by_player_count qui ne couvre pas toutes les tailles de table', () => {
+    expect(
+      () =>
+        new JsonGameRepository([
+          validRawGame({
+            players_min: 2,
+            players_max: 4,
+            rules: {
+              round_limit: {
+                type: 'by_player_count',
+                ranges: [{ min: 2, max: 2, rounds: 3 }],
+              },
+            },
+          }),
+        ]),
+    ).toThrow(/games\.json/);
   });
 });

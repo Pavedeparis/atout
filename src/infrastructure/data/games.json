@@ -1,13 +1,13 @@
 [
   {
     "id": "papayoo",
+    "source": "builtin",
     "name": "Papayoo",
     "players_min": 3,
     "players_max": 8,
     "scoring_kind": "points",
-    "winner": "lowest",
+    "winning_direction": "lowest",
     "target_score": null,
-    "initial_lives": null,
     "rules": {
       "objective": "Accumuler le moins de points possible à l'issue des manches prévues (1 manche à 7-8 joueurs, 2 manches à 5-6 joueurs, 3 manches à 3-4 joueurs).",
       "deck": "Jeu de 60 cartes réparties en 4 couleurs (1 à 10) et 1 couleur spéciale Payoo (1 à 20).",
@@ -25,22 +25,25 @@
           "description": "Les cartes 7 des autres couleurs valent 7 points chacune."
         }
       },
-      "round_count_by_players": {
-        "3_to_4": 3,
-        "5_to_6": 2,
-        "7_to_8": 1
+      "round_limit": {
+        "type": "by_player_count",
+        "ranges": [
+          { "min": 3, "max": 4, "rounds": 3 },
+          { "min": 5, "max": 6, "rounds": 2 },
+          { "min": 7, "max": 8, "rounds": 1 }
+        ]
       }
     }
   },
   {
     "id": "president",
+    "source": "builtin",
     "name": "Président",
     "players_min": 3,
     "players_max": 6,
     "scoring_kind": "hierarchy",
-    "winner": "highest",
+    "winning_direction": "highest",
     "target_score": null,
-    "initial_lives": null,
     "rules": {
       "objective": "Se débarrasser de toutes ses cartes avant les autres joueurs pour obtenir le statut de Président lors de la manche suivante.",
       "deck": "Un ou deux jeux de 52 cartes selon le nombre de joueurs (ordre croissant des forces : 3 à 10, Valet, Dame, Roi, As, puis 2 comme carte la plus forte).",
@@ -61,13 +64,13 @@
   },
   {
     "id": "scopa",
+    "source": "builtin",
     "name": "Scopa",
     "players_min": 2,
     "players_max": 4,
     "scoring_kind": "criteria",
-    "winner": "highest",
+    "winning_direction": "highest",
     "target_score": 11,
-    "initial_lives": null,
     "rules": {
       "objective": "Atteindre ou dépasser le score cible de 11 points (en cas d'égalité au-delà de 11, la partie continue jusqu'à départage).",
       "deck": "Jeu italien de 40 cartes (4 enseignes : Deniers, Coupes, Épées, Bâtons ; valeurs de 1 à 7 plus figure 8/Fante, 9/Cavallo, 10/Re).",
@@ -78,35 +81,33 @@
     "criteria": [
       {
         "id": "scopa-carte",
-        "game_id": "scopa",
         "label": "Carte (majorité de cartes ramassées)",
         "points": 1,
-        "attribution": "most"
+        "attribution": "most",
+        "tie_policy": "none"
       },
       {
         "id": "scopa-denari",
-        "game_id": "scopa",
         "label": "Deniers (majorité de cartes Deniers)",
         "points": 1,
-        "attribution": "most"
+        "attribution": "most",
+        "tie_policy": "none"
       },
       {
         "id": "scopa-settebello",
-        "game_id": "scopa",
         "label": "Settebello (7 de Deniers)",
         "points": 1,
         "attribution": "each"
       },
       {
         "id": "scopa-primiera",
-        "game_id": "scopa",
         "label": "Primiera (meilleure combinaison de 4 cartes, une par enseigne)",
         "points": 1,
-        "attribution": "most"
+        "attribution": "most",
+        "tie_policy": "none"
       },
       {
         "id": "scopa-scope",
-        "game_id": "scopa",
         "label": "Scope réalisées pendant la donne",
         "points": 1,
         "attribution": "per_unit"
@@ -115,13 +116,13 @@
   },
   {
     "id": "bataille-corse",
+    "source": "builtin",
     "name": "Bataille corse",
     "players_min": 2,
     "players_max": 8,
     "scoring_kind": "winner",
-    "winner": "highest",
+    "winning_direction": "highest",
     "target_score": null,
-    "initial_lives": null,
     "rules": {
       "objective": "Remporter l'ensemble des cartes du paquet en étant le dernier joueur en lice.",
       "deck": "Jeu standard de 52 cartes distribué intégralement et équitablement entre les joueurs (paquets gardés faces cachées).",

@@ -4,7 +4,6 @@ import type {
   Game,
   HierarchyRoundInput,
   PointsRoundInput,
-  RoundInput,
   WinnerRoundInput,
 } from '../entities';
 
@@ -18,7 +17,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function getGameCriteria(game: Game): Criterion[] {
-  return Array.isArray(game.criteria) ? game.criteria : [];
+  return game.criteria ?? [];
 }
 
 function validatePointsInput(
@@ -109,6 +108,22 @@ function validateHierarchyInput(
   return { valid: true };
 }
 
+function validateCriterionValue(criterion: Criterion, value: unknown): string | null {
+  switch (criterion.attribution) {
+    case 'each':
+      return typeof value === 'boolean' ? null : 'valeur booléenne attendue.';
+    case 'per_unit':
+    case 'most':
+      return typeof value === 'number' && Number.isInteger(value) && value >= 0
+        ? null
+        : 'entier positif ou nul attendu.';
+    default: {
+      const exhaustiveCheck: never = criterion.attribution;
+      return `Attribution non supportée : "${String(exhaustiveCheck)}".`;
+    }
+  }
+}
+
 function validateCriteriaInput(
   game: Game,
   playerIds: readonly string[],
@@ -123,6 +138,7 @@ function validateCriteriaInput(
 
   const typedInput = input as CriteriaRoundInput;
   const criteria = getGameCriteria(game);
+  const criterionIds = new Set(criteria.map((criterion) => criterion.id));
 
   for (const playerId of playerIds) {
     const playerValues = typedInput[playerId];
@@ -134,14 +150,20 @@ function validateCriteriaInput(
     }
 
     for (const criterion of criteria) {
-      const value = playerValues[criterion.id];
-      const isValidNumber = typeof value === 'number' && Number.isFinite(value);
-      const isValidBoolean = typeof value === 'boolean';
-
-      if (!isValidNumber && !isValidBoolean) {
+      const error = validateCriterionValue(criterion, playerValues[criterion.id]);
+      if (error) {
         return {
           valid: false,
-          reason: `Valeur invalide pour le critère "${criterion.id}" du joueur "${playerId}".`,
+          reason: `Critère "${criterion.id}" du joueur "${playerId}" : ${error}`,
+        };
+      }
+    }
+
+    for (const key of Object.keys(playerValues)) {
+      if (!criterionIds.has(key)) {
+        return {
+          valid: false,
+          reason: `Critère inconnu dans la saisie : "${key}".`,
         };
       }
     }
@@ -170,6 +192,15 @@ function validateWinnerInput(
     };
   }
 
+  for (const key of Object.keys(input)) {
+    if (key !== 'winner_id') {
+      return {
+        valid: false,
+        reason: `Champ inconnu dans la saisie : "${key}".`,
+      };
+    }
+  }
+
   const { winner_id } = input as Partial<WinnerRoundInput>;
   if (typeof winner_id !== 'string' || winner_id.trim().length === 0) {
     return {
@@ -191,7 +222,7 @@ function validateWinnerInput(
 export function validateRoundInput(
   game: Game,
   playerIds: readonly string[],
-  input: RoundInput | unknown,
+  input: unknown,
 ): RoundValidationResult {
   if (!Array.isArray(playerIds) || playerIds.length === 0) {
     return {
@@ -231,10 +262,12 @@ export function validateRoundInput(
       return validateCriteriaInput(game, playerIds, input);
     case 'winner':
       return validateWinnerInput(playerIds, input);
-    default:
+    default: {
+      const exhaustiveCheck: never = game.scoring_kind;
       return {
         valid: false,
-        reason: `Mode de comptage non supporté : "${String(game.scoring_kind)}".`,
+        reason: `Mode de comptage non supporté : "${String(exhaustiveCheck)}".`,
       };
+    }
   }
 }

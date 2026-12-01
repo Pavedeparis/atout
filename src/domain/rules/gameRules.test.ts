@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Game } from '../entities';
+import type { Game, GameRules } from '../entities';
 import {
   canStartMatch,
   filterGames,
@@ -15,20 +15,36 @@ const createSampleGame = (overrides: Partial<Game> = {}): Game => ({
   players_max: 6,
   rules: null,
   scoring_kind: 'points',
-  winner: 'highest',
+  winning_direction: 'highest',
   target_score: null,
-  initial_lives: null,
   ...overrides,
+});
+
+const fixedRules = (rounds: number): GameRules => ({
+  round_limit: { type: 'fixed', rounds },
+});
+
+const perPlayerRules = (rounds: number): GameRules => ({
+  round_limit: { type: 'per_player', rounds },
+});
+
+const byPlayerCountRules = (): GameRules => ({
+  round_limit: {
+    type: 'by_player_count',
+    ranges: [
+      { min: 3, max: 4, rounds: 3 },
+      { min: 5, max: 6, rounds: 2 },
+    ],
+  },
 });
 
 describe('gameRules', () => {
   describe('normalizeText', () => {
     it('met en minuscule et supprime les accents et diacritiques', () => {
-      const res = normalizeText('Éléphant');
-      console.log('normalized:', res);
+      const result = normalizeText('Éléphant');
 
-      expect(typeof res).toBe('string');
-      expect(res).toBe('elephant');
+      expect(typeof result).toBe('string');
+      expect(result).toBe('elephant');
       expect(normalizeText('PrÉsIdEnT à Çà')).toBe('president a ca');
     });
 
@@ -53,15 +69,13 @@ describe('gameRules', () => {
     it('retourne toute la liste (sans mutation) quand la requête est vide ou composée d’espaces', () => {
       const snapshot = structuredClone(games);
 
-      const resEmpty = filterGames(games, '');
-      const resSpaces = filterGames(games, '    ');
+      const resultEmpty = filterGames(games, '');
+      const resultSpaces = filterGames(games, '    ');
 
-      console.log('filtered count (empty query):', resEmpty.length);
-
-      expect(Array.isArray(resEmpty)).toBe(true);
-      expect(resEmpty).toHaveLength(4);
-      expect(resSpaces).toHaveLength(4);
-      expect(resEmpty).not.toBe(games);
+      expect(Array.isArray(resultEmpty)).toBe(true);
+      expect(resultEmpty).toHaveLength(4);
+      expect(resultSpaces).toHaveLength(4);
+      expect(resultEmpty).not.toBe(games);
       expect(games).toEqual(snapshot);
     });
 
@@ -72,17 +86,14 @@ describe('gameRules', () => {
       const byUppercase = filterGames(games, 'BATAILLE');
       const byPartial = filterGames(games, 'pAy');
 
-      console.log('filtered count (president):', byAccentless.length, byAccentless);
-
-      expect(byAccentless.map((g) => g.id)).toEqual(['president']);
-      expect(byUppercase.map((g) => g.id)).toEqual(['bataille_corse']);
-      expect(byPartial.map((g) => g.id)).toEqual(['papayoo']);
+      expect(byAccentless.map((game) => game.id)).toEqual(['president']);
+      expect(byUppercase.map((game) => game.id)).toEqual(['bataille_corse']);
+      expect(byPartial.map((game) => game.id)).toEqual(['papayoo']);
       expect(games).toEqual(snapshot);
     });
 
     it('retourne un tableau vide lorsqu’aucun jeu ne correspond', () => {
-      const result = filterGames(games, 'jeu-introuvable');
-      expect(result).toEqual([]);
+      expect(filterGames(games, 'jeu-introuvable')).toEqual([]);
     });
   });
 
@@ -95,22 +106,14 @@ describe('gameRules', () => {
     });
 
     it('accepte les bornes inclusives players_min et players_max ainsi que les valeurs intermédiaires', () => {
-      const minCheck = canStartMatch(game, 3);
-      const midCheck = canStartMatch(game, 4);
-      const maxCheck = canStartMatch(game, 6);
-
-      console.log('canStartMatch valid output:', minCheck);
-
-      expect(minCheck).toEqual({ valid: true });
-      expect(midCheck).toEqual({ valid: true });
-      expect(maxCheck).toEqual({ valid: true });
+      expect(canStartMatch(game, 3)).toEqual({ valid: true });
+      expect(canStartMatch(game, 4)).toEqual({ valid: true });
+      expect(canStartMatch(game, 6)).toEqual({ valid: true });
     });
 
     it('rejette un nombre de joueurs inférieur à players_min ou supérieur à players_max avec une reason claire', () => {
       const tooFew = canStartMatch(game, 2);
       const tooMany = canStartMatch(game, 7);
-
-      console.log('canStartMatch invalid output:', tooFew, tooMany);
 
       expect(tooFew.valid).toBe(false);
       expect(typeof tooFew.reason).toBe('string');
@@ -136,38 +139,28 @@ describe('gameRules', () => {
   });
 
   describe('getExpectedRoundsCount', () => {
-    it('retourne null lorsqu’aucune limite fixe de manches n’est configurée sur le jeu', () => {
-      const standardGame = createSampleGame({ rules: null });
-      const count = getExpectedRoundsCount(standardGame, 4);
-
-      console.log('expected rounds (standard):', count);
-      expect(count).toBeNull();
+    it('retourne null lorsqu’aucune limite de manches n’est configurée sur le jeu', () => {
+      expect(getExpectedRoundsCount(createSampleGame({ rules: null }), 4)).toBeNull();
     });
 
-    it('calcule le nombre de manches prévu lorsque la configuration du jeu le définit (ex. rounds_per_player ou fixed_rounds)', () => {
-      const gamePerPlayer = createSampleGame({
-        rules: { rounds_per_player: 1 },
-      });
-      const gameFixed = createSampleGame({
-        rules: { fixed_rounds: 5 },
-      });
+    it('calcule le nombre de manches prévu pour les limites fixed et per_player', () => {
+      const fixedGame = createSampleGame({ rules: fixedRules(5) });
+      const perPlayerGame = createSampleGame({ rules: perPlayerRules(1) });
 
-      const countPerPlayer = getExpectedRoundsCount(gamePerPlayer, 4);
-      const countFixed = getExpectedRoundsCount(gameFixed, 4);
+      expect(getExpectedRoundsCount(fixedGame, 4)).toBe(5);
+      expect(getExpectedRoundsCount(perPlayerGame, 4)).toBe(4);
+    });
 
-      console.log('expected rounds (configured):', { countPerPlayer, countFixed });
+    it('calcule le nombre de manches prévu pour une limite dépendant du nombre de joueurs', () => {
+      const game = createSampleGame({ rules: byPlayerCountRules() });
 
-      expect(countPerPlayer).toBe(4);
-      expect(Number.isInteger(countPerPlayer)).toBe(true);
-      expect(countPerPlayer!).toBeGreaterThan(0);
-
-      expect(countFixed).toBe(5);
+      expect(getExpectedRoundsCount(game, 4)).toBe(3);
+      expect(getExpectedRoundsCount(game, 5)).toBe(2);
+      expect(getExpectedRoundsCount(game, 7)).toBeNull();
     });
 
     it('retourne null si playerCount est invalide (0, négatif ou non entier)', () => {
-      const configuredGame = createSampleGame({
-        rules: { rounds_per_player: 1 },
-      });
+      const configuredGame = createSampleGame({ rules: perPlayerRules(1) });
 
       expect(getExpectedRoundsCount(configuredGame, 0)).toBeNull();
       expect(getExpectedRoundsCount(configuredGame, -2)).toBeNull();
