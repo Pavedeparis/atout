@@ -76,45 +76,45 @@
       "deck": "Jeu italien de 40 cartes (4 enseignes : Deniers, Coupes, Épées, Bâtons ; valeurs de 1 à 7 plus figure 8/Fante, 9/Cavallo, 10/Re).",
       "deal_and_play": "3 cartes par joueur et 4 cartes face visible au centre. À son tour, le joueur pose une carte : s'il capture une carte de même valeur sur la table, il ramasse les deux ; s'il capture plusieurs cartes dont la somme vaut la carte jouée, il les ramasse ; sinon, sa carte reste sur la table.",
       "scopa_rule": "Réaliser une « Scopa » consiste à vider entièrement la table lors d'une capture (sauf sur le tout dernier pli de la donne) : rapporte 1 point immédiat.",
-      "end_of_deal": "Lorsque la pioche est épuisée et les mains vides, le dernier joueur ayant effectué une capture ramasse les cartes restantes sur la table avant le décompte des points de donne.",
-      "criteria": [
-        {
-          "id": "scopa-carte",
-          "game_id": "scopa",
-          "label": "Carte (majorité de cartes ramassées)",
-          "points": 1,
-          "attribution": "most"
-        },
-        {
-          "id": "scopa-denari",
-          "game_id": "scopa",
-          "label": "Deniers (majorité de cartes Deniers)",
-          "points": 1,
-          "attribution": "most"
-        },
-        {
-          "id": "scopa-settebello",
-          "game_id": "scopa",
-          "label": "Settebello (7 de Deniers)",
-          "points": 1,
-          "attribution": "each"
-        },
-        {
-          "id": "scopa-primiera",
-          "game_id": "scopa",
-          "label": "Primiera (meilleure combinaison de 4 cartes, une par enseigne)",
-          "points": 1,
-          "attribution": "most"
-        },
-        {
-          "id": "scopa-scope",
-          "game_id": "scopa",
-          "label": "Scope réalisées pendant la donne",
-          "points": 1,
-          "attribution": "per_unit"
-        }
-      ]
-    }
+      "end_of_deal": "Lorsque la pioche est épuisée et les mains vides, le dernier joueur ayant effectué une capture ramasse les cartes restantes sur la table avant le décompte des points de donne."
+    },
+    "criteria": [
+      {
+        "id": "scopa-carte",
+        "game_id": "scopa",
+        "label": "Carte (majorité de cartes ramassées)",
+        "points": 1,
+        "attribution": "most"
+      },
+      {
+        "id": "scopa-denari",
+        "game_id": "scopa",
+        "label": "Deniers (majorité de cartes Deniers)",
+        "points": 1,
+        "attribution": "most"
+      },
+      {
+        "id": "scopa-settebello",
+        "game_id": "scopa",
+        "label": "Settebello (7 de Deniers)",
+        "points": 1,
+        "attribution": "each"
+      },
+      {
+        "id": "scopa-primiera",
+        "game_id": "scopa",
+        "label": "Primiera (meilleure combinaison de 4 cartes, une par enseigne)",
+        "points": 1,
+        "attribution": "most"
+      },
+      {
+        "id": "scopa-scope",
+        "game_id": "scopa",
+        "label": "Scope réalisées pendant la donne",
+        "points": 1,
+        "attribution": "per_unit"
+      }
+    ]
   },
   {
     "id": "bataille-corse",
