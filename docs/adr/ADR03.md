@@ -1,65 +1,29 @@
-choix des emplacements vitests à cote des endroits qu'ils testent 
+# ADR 03 — Le moteur ne connaît aucun jeu
 
-src/
-├── domain/
-│   ├── entities/
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── ports/
-│   │   ├── GameRepository.ts
-│   │   ├── PlayerRepository.ts
-│   │   └── MatchRepository.ts
-│   └── rules/
-│       ├── gameRules.ts
-│       ├── gameRules.test.ts       # Tests unitaires purs (pas de DOM ni localStorage)
-│       ├── roundInput.ts
-│       ├── roundInput.test.ts      # Validation des 4 modes (points, hierarchy, criteria, winner)
-│       ├── scoring.ts
-│       ├── scoring.test.ts         # Calculs de manche, totaux, fin de partie, classement
-│       ├── matchRules.ts
-│       └── matchRules.test.ts      # Création, ajout/modification de manche, fin de partie
-│
-├── infrastructure/
-│   ├── data/
-│   │   ├── games.json
-│   │   ├── JsonGameRepository.ts
-│   │   └── JsonGameRepository.test.ts
-│   └── storage/
-│       ├── storageClient.ts
-│       ├── storageClient.test.ts
-│       ├── LocalStorageMatchRepository.ts
-│       ├── LocalStorageMatchRepository.test.ts
-│       ├── LocalStoragePlayerRepository.ts
-│       └── LocalStoragePlayerRepository.test.ts
-│
-├── presentation/
-│   ├── hooks/
-│   │   ├── useGames.ts
-│   │   ├── useGames.test.ts
-│   │   ├── usePlayers.ts
-│   │   ├── usePlayers.test.ts
-│   │   ├── useMatch.ts
-│   │   └── useMatch.test.ts
-│   ├── components/
-│   │   ├── GameCard.tsx
-│   │   ├── GameCard.test.tsx
-│   │   ├── RulesModal.tsx
-│   │   ├── RulesModal.test.tsx
-│   │   ├── PlayerSelector.tsx
-│   │   ├── PlayerSelector.test.tsx
-│   │   ├── RoundInput.tsx
-│   │   ├── RoundInput.test.tsx
-│   │   ├── ScoreTable.tsx
-│   │   └── ScoreTable.test.tsx
-│   └── pages/
-│       ├── HomePage.tsx
-│       ├── HomePage.test.tsx
-│       ├── SetupPage.tsx
-│       ├── SetupPage.test.tsx
-│       ├── MatchPage.tsx
-│       └── MatchPage.test.tsx
-│
-├── setupTests.ts                   # Charge @testing-library/jest-dom/vitest et nettoie localStorage
-├── container.ts
-├── App.tsx
-└── App.test.tsx                    # Parcours complet (accueil -> setup -> manche -> fin)
+## Statut
+Accepté — décision fondatrice du projet.
+
+## Contexte
+Atout doit gérer des jeux très différents : Papayoo (points), Président (rangs), Scopa (critères), Bataille corse (élimination). Si on écrivait du code propre à chaque jeu, avec des tests du type `if (game.id === 'papayoo')`, chaque nouveau jeu obligerait à modifier le cœur de l'application. Le code deviendrait fragile et difficile à tester.
+
+## Décision
+Le moteur ne connaît aucun jeu en particulier. Un jeu est décrit par des **données** (un objet `Game`, chargé depuis `games.json`). Le moteur lit ces données et applique des règles génériques.
+
+Concrètement :
+- aucune fonction du domaine ne teste `game.id` ;
+- les différences viennent de `scoring_kind`, `winning_direction`, `end_condition`, `ranking_mode` et `criteria` ;
+- ajouter un jeu = ajouter une entrée dans `games.json`, sans écrire de code.
+
+## Conséquences
+**Positives :**
+- ajouter un jeu est simple et sans risque ;
+- le domaine se teste avec des jeux de données, sans interface ;
+- le code reste petit et générique.
+
+**Négatives / limites :**
+- un mécanisme de comptage vraiment nouveau oblige à faire évoluer le moteur ;
+- la configuration JSON doit être validée, car une faute de données casse le jeu.
+
+## Alternatives écartées
+- **Un fichier de code par jeu** : duplication, tests multipliés, oubli facile.
+- **Des conditions sur `game.id`** : le moteur connaîtrait les jeux, ce qui va contre l'objectif.

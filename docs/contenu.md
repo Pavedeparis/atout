@@ -1,392 +1,657 @@
-# Récapitulatif de l'architecture et des fichiers du projet Atout
+# Atout — Architecture, vocabulaire et contenu du projet
 
-## 1. Principes d'organisation
+Ce document décrit l'état réel du projet, et non l'état souhaité. Il se lit à deux niveaux : une explication suivie, en français, pour comprendre le pourquoi ; des fiches techniques, pour vérifier le comment. Chaque fiche indique le rôle du fichier, ses entrées et sorties, ses contraintes et sa vérification.
 
-Le projet suit une architecture en couches avec TypeScript :
+| État | Signification |
+|---|---|
+| **Implémenté** | écrit, testé, commité (V1–V7) |
+| **Cible V8** | version courante, à écrire |
+| **À venir** | V9 et au-delà |
+
+## Sommaire
+
+1. L'idée directrice
+2. L'architecture en couches
+3. Arborescence et état d'avancement
+4. Conventions transverses
+5. Le domaine
+6. L'infrastructure
+7. La présentation
+8. Vérifications et stratégie de test
+9. Limites connues
+10. Glossaire
+
+## 1. L'idée directrice
+
+Atout est une application de suivi de scores pour les jeux de cartes et de société. Sa particularité tient en une phrase : **le moteur ne connaît aucun jeu en particulier**. Il ne sait pas ce qu'est le Papayoo, le Président ou la Scopa. Il sait interpréter une description de jeu, écrite sous forme de données, et appliquer des règles génériques de comptage.
+
+Autrement dit, ajouter un jeu ne consiste pas à écrire du code, mais à ajouter une entrée dans un fichier JSON. Le jour où l'on proposera des jeux personnalisés, il suffira de produire ces mêmes données depuis l'interface, sans toucher au cœur du système.
+
+> **Règle de neutralité.** Aucune fonction du domaine ne teste `game.id`. Toute variation de comportement passe par la configuration `Game` ou par les données de `games.json`. `infrastructure/storage` n'importe jamais `domain/rules` : persister n'est pas calculer.
+
+## 2. L'architecture en couches
+
+Le projet suit une architecture en couches avec TypeScript, inspirée de l'architecture hexagonale. On distingue quatre zones et un point d'assemblage.
 
 * **`domain/`** : cœur métier pur et générique (types, règles de jeu, moteur de calcul des scores, contrats de stockage). Aucune dépendance à React ou à `localStorage`.
 * **`infrastructure/`** : accès aux données statiques (`games.json`) et persistance concrète (`localStorage`).
 * **`presentation/`** : état côté interface (`hooks/`), composants réutilisables (`components/`) et écrans (`pages/`).
-* **`src/App.tsx`** (et éventuellement `src/container.ts`) : navigation entre les écrans et câblage des dépendances.
+* **`container.ts`** : point unique d'assemblage des dépendances concrètes.
+* **`App.tsx`** : navigation entre les écrans (encore le template Vite, cible V10).
 
-Règle de dépendance : `presentation` $\rightarrow$ `domain` $\leftarrow$ `infrastructure`.
+```text
+presentation ──▶ domain ◀── infrastructure
+      │                        │
+      └──────▶ container ◀─────┘
+```
 
----
+La règle de dépendance s'énonce ainsi : `presentation → domain ← infrastructure`. Une flèche qui remonterait du domaine vers l'infrastructure serait une faute d'architecture. Cette séparation a une conséquence concrète : on peut remplacer `localStorage` par une API distante sans modifier ni le domaine ni les écrans.
 
-## 2. Détail par dossier et par fichier
+## 3. Arborescence et état d'avancement
 
-### `src/domain/entities/` — Modèles et types métier
+```text
+src/
+├── domain/
+│   ├── entities/{types.ts, index.ts}                          Implémenté (V2)
+│   ├── ports/{GameRepository, PlayerRepository, MatchRepository}.ts  Implémenté (V3)
+│   └── rules/
+│       ├── gameRules.ts        (+ test)                       Implémenté (V4)
+│       ├── roundRules.ts       (+ test)                       Implémenté (V5)
+│       ├── scoringRules.ts     (+ test)                       Implémenté (V6)
+│       └── matchRules.ts       (+ test)                       Implémenté (V7)
+├── infrastructure/
+│   ├── data/{games.json, JsonGameRepository.ts} (+ test)      Implémenté (V3)
+│   └── storage/                                               Cible V8
+│       ├── StorageLike.ts
+│       ├── storageClient.ts               (+ test)
+│       ├── LocalStorageMatchRepository.ts (+ test)
+│       └── LocalStoragePlayerRepository.ts (+ test)
+├── presentation/
+│   ├── hooks/useGames.jsx                                     Placeholder vide (V9)
+│   ├── components/Button.jsx                                  Placeholder vide (V10)
+│   └── pages/GamePage.tsx                                     Placeholder vide (V10)
+├── container.ts                                               Cible V8
+├── setupTests.ts                                              Présent, non branché (V9)
+└── App.tsx                                                    Template Vite (V10)
+```
 
-* **`types.ts`** : définit les types et interfaces génériques du domaine (`Game`, `Match`, `Round`, `Participant`, `Player`, `Criterion`, `Standing`, `Result`), les types d'union (`ScoringKind`, `MatchStatus`, `CriterionAttribution`) et les formats de saisie de manche (`PointsRoundInput`, `HierarchyRoundInput`, `CriteriaRoundInput`, `WinnerRoundInput`).
-  * **Contexte :** Le but de ce fichier est de centraliser le vocabulaire métier et les contrats de données partagés entre le domaine, l'infrastructure et la présentation.
-  * **Entrée :** Définitions statiques de types, interfaces et unions TypeScript.
-  * **Sortie :** Types exportés utilisables sans émission de code runtime bloquant.
-  * **Contraintes :** Aucune logique métier, aucun appel runtime externe (`Date`, `localStorage`, React) et aucune utilisation de `any` non justifiée.
-  * **Condition d'application / Vérification :** Valider la compilation TypeScript (`npx tsc --noEmit`) et vérifier qu'un objet typé est rejeté par le compilateur si un champ obligatoire manque ou a un mauvais type (ex. `console.log('types check:', sampleMatch)` dans un test ou script de vérification).
-  * **Spécifications additionnelles :** Maintenir la cohérence des noms de champs avec le modèle de données et les statuts prévus dès le MVP (`in_progress`, `paused`, `finished`, `abandoned`).
+Les fichiers `.jsx` vides de `presentation/` sont des résidus de structure : ils seront remplacés par des fichiers `.ts`/`.tsx` réellement implémentés.
 
-* **`index.ts`** : réexporte l'ensemble des types de `types.ts` pour simplifier les imports.
-  * **Contexte :** Le but de ce fichier est d'offrir un point d'entrée unique (`@/domain/entities`) pour éviter des chemins d'import longs ou fragmentés.
-  * **Entrée :** Exports de `./types`.
-  * **Sortie :** Réexportation de l'ensemble des types et interfaces.
-  * **Contraintes :** Ne contient que des instructions `export * from './types'`.
-  * **Condition d'application / Vérification :** Vérifier que l'import depuis le dossier `entities` résout les mêmes types que l'import direct depuis `types.ts` (`console.log('entities index loaded')` lors d'un test d'import).
-  * **Spécifications additionnelles :** À mettre à jour si de nouveaux fichiers de types sont ajoutés dans `entities/`.
+## 4. Conventions transverses
 
----
+Les tests sont colocalisés avec le code qu'ils vérifient, conformément à `docs/adr/ADR08.md`. Le code et les commentaires sont rédigés en français ; les identifiants techniques restent en anglais. On n'utilise pas `any` sans justification. On ne mute jamais un objet reçu : on en construit un nouveau. On ne produit ni date ni identifiant à l'intérieur des règles ; ils sont reçus en paramètres. On privilégie les unions de littéraux aux chaînes libres. Un commentaire public dit ce que la fonction garantit, pas seulement ce qu'elle fait.
 
-### `src/domain/ports/` — Contrats d'accès aux données
+Les commandes de vérification sont rappelées en §8.
 
-Définit ce que la logique et l'application attendent du stockage sans imposer la technologie (`localStorage`, JSON, API).
+## 5. Le domaine
 
-* **`GameRepository.ts`** : contrat d'accès au catalogue de jeux (`findAll`, `findById`).
-  * **Contexte :** Le but de cette interface est de découpler la lecture du catalogue de jeux de sa source concrète (fichier JSON local, stockage ou API).
-  * **Entrée :** `id: string` pour `findById` ; aucun argument pour `findAll`.
-  * **Sortie :** `Game[]` pour `findAll` ; `Game | null` pour `findById`.
-  * **Contraintes :** Interface pure TypeScript uniquement, sans implémentation concrète ni dépendance à `infrastructure/`.
-  * **Condition d'application / Vérification :** Vérifier qu'une classe implémentant `GameRepository` respecte toutes les signatures de méthodes (`console.log('GameRepository count:', repo.findAll().length)`).
-  * **Spécifications additionnelles :** Prévoir l'évolution future (ex. jeux personnalisés ou filtrage) sans casser `findAll` et `findById`.
+### 5.1 `domain/entities/` — Modèles et types métier
 
-* **`PlayerRepository.ts`** : contrat d'accès et de sauvegarde des joueurs (`findAll`, `findById`, `save`).
-  * **Contexte :** Le but de cette interface est d'abstraire la gestion des profils de joueurs afin de pouvoir changer de mécanisme de persistance sans modifier le domaine ni les composants.
-  * **Entrée :** `id: string` pour `findById` ; `player: Player` pour `save` ; aucun argument pour `findAll`.
-  * **Sortie :** `Player[]` pour `findAll`, `Player | null` pour `findById`, `void` pour `save`.
-  * **Contraintes :** Interface uniquement, sans accès direct à `localStorage` ou au réseau.
-  * **Condition d'application / Vérification :** Vérifier qu'après `save(player)`, `findById(player.id)` renvoie un objet conforme à `Player` (`console.log('saved player:', repo.findById(player.id))`).
-  * **Spécifications additionnelles :** Assurer l'unicité ou la mise à jour propre lorsqu'un joueur existant est sauvegardé à nouveau.
+#### `types.ts` — Implémenté
 
-* **`MatchRepository.ts`** : contrat d'accès et de sauvegarde des parties (`save`, `findById`, `findInProgress`, `findAll`).
-  * **Contexte :** Le but de cette interface est de fournir un contrat standard pour persister l'état des parties, reprendre une partie interrompue et consulter l'historique.
-  * **Entrée :** `match: Match` pour `save` ; `id: string` pour `findById` ; aucun argument pour `findInProgress` et `findAll`.
-  * **Sortie :** `void` pour `save`, `Match | null` pour `findById` et `findInProgress`, `Match[]` pour `findAll`.
-  * **Contraintes :** Contrat indépendant de la technologie de stockage et des hooks React.
-  * **Condition d'application / Vérification :** Vérifier qu'une partie en statut `in_progress` est bien retournée par `findInProgress()` et qu'une partie inexistante renvoie `null` (`console.log('inProgress match:', repo.findInProgress())`).
-  * **Spécifications additionnelles :** Trier ou sélectionner de manière déterministe s'il existe plusieurs parties enregistrées.
+Fige le vocabulaire métier avant toute logique. Il centralise les types partagés entre domaine, infrastructure et présentation.
 
----
+**Unions**
 
-### `src/domain/rules/` — Logique métier pure et tests Vitest
+| Type | Valeurs |
+|---|---|
+| `ScoringKind` | `'winner'`, `'hierarchy'`, `'criteria'`, `'points'` |
+| `MatchStatus` | `'in_progress'`, `'paused'`, `'finished'`, `'abandoned'` |
+| `CriterionAttribution` | `'most'`, `'each'`, `'per_unit'` |
+| `CriterionTiePolicy` | `'none'`, `'shared'` (défaut : `none`) |
+| `WinningDirection` | `'highest'`, `'lowest'` |
+| `GameSource` | `'builtin'`, `'custom'` |
+| `EndCondition` | `'rounds'`, `'target_score'`, `'last_active_player'`, `'manual'` |
+| `RankingMode` | `'score'`, `'elimination'` |
 
-Contient des fonctions pures, génériques et pilotées par la configuration du jeu (`Game`), sans effet de bord ni mutation des objets reçus, accompagnées de leurs fichiers de tests unitaires `.test.ts`.
+**Entités**
 
-#### `gameRules.ts` (+ `gameRules.test.ts`)
-* **`normalizeText(value)`** *(interne)* : supprime les accents et met en minuscule pour faciliter la recherche.
-  * **Contexte :** Le but de cette fonction est d'uniformiser les chaînes de caractères afin que la recherche soit insensible aux accents et aux majuscules.
-  * **Entrée :** `value: string`.
-  * **Sortie :** `string` normalisée (minuscules, sans signes diacritiques, extrémités nettoyées).
-  * **Contraintes :** Fonction pure et déterministe ; ne doit pas lever d'erreur sur une chaîne vide.
-  * **Condition d'application / Vérification :** Vérifier le format de sortie avec `typeof res === 'string'` et un `console.log` de contrôle (ex. `console.log('normalized:', normalizeText('Éléphant'))` $\rightarrow$ `'elephant'`).
-  * **Spécifications additionnelles :** Utiliser la décomposition Unicode (`NFD`) et la suppression des marques combinantes.
+| Type | Champs |
+|---|---|
+| `Game` | `id`, `source`, `name`, `players_min`, `players_max`, `rules: GameRules \| null`, `scoring_kind`, `winning_direction`, `target_score: number \| null`, `end_condition`, `ranking_mode`, `criteria?: Criterion[]` |
+| `GameRules` | `round_limit?: RoundLimit` + clés descriptives `JsonValue` |
+| `Criterion` | `id`, `label`, `points`, `attribution`, `tie_policy?` |
+| `RoundLimit` | `fixed { rounds }` \| `per_player { rounds }` \| `by_player_count { ranges }` \| `chosen { min?, max? }` |
+| `Match` | `id`, `game_id`, `status`, `started_at`, `updated_at`, `planned_rounds: number \| null`, `participants`, `rounds` |
+| `Participant` | `player_id`, `seat`, `active`, `elimination_order: number \| null` |
+| `Round` | `position`, `input: RoundInput \| null` |
+| `Player` | `id`, `name` |
+| `Standing` | `player_id`, `score`, `rank`, `tied`, `is_winner` |
 
-* **`filterGames(games, query)`** : filtre la liste des jeux selon la saisie utilisateur, sans tenir compte de la casse ni des accents.
-  * **Contexte :** Le but de cette fonction est de permettre à l'utilisateur de retrouver rapidement un jeu dans la bibliothèque.
-  * **Entrée :** `games: Game[]`, `query: string`.
-  * **Sortie :** `Game[]` (tableau des jeux correspondants, ou la liste complète si `query` est vide).
-  * **Contraintes :** Ne doit pas muter le tableau `games` d'origine.
-  * **Condition d'application / Vérification :** Vérifier que la sortie est un tableau d'objets `Game` valide (`Array.isArray(result)` et `console.log('filtered count:', result.length, result)`).
-  * **Spécifications additionnelles :** Gérer les espaces superflus dans `query`.
+Trois précisions portent des décisions de conception.
 
-* **`canStartMatch(game, playerCount)`** : vérifie que le nombre de joueurs respecte `players_min` et `players_max` définis sur le jeu, et retourne un statut valide ou un message d'explication.
-  * **Contexte :** Le but de cette fonction est d'empêcher le démarrage d'une partie si le nombre de participants est incompatible avec les bornes du jeu.
-  * **Entrée :** `game: Game`, `playerCount: number`.
-  * **Sortie :** `{ valid: boolean; reason?: string }`.
-  * **Contraintes :** Doit accepter les bornes inclusives (`playerCount >= game.players_min` et `playerCount <= game.players_max`) ; rejeter les nombres négatifs, non entiers ou hors bornes.
-  * **Condition d'application / Vérification :** Vérifier que la sortie contient toujours un booléen `valid` et, si `valid === false`, une `reason` non vide (`console.log('canStartMatch output:', check)`).
-  * **Spécifications additionnelles :** Formuler des messages d'erreur clairs indiquant les bornes attendues.
+**La limite de manches.** `RoundLimit` autorise quatre formes. `fixed` se lit tel quel ; `per_player` se multiplie par l'effectif ; `by_player_count` sélectionne la plage correspondant au nombre de joueurs ; `chosen` ne vit pas dans le jeu mais dans la partie, au champ `planned_rounds`. Le jeu décrit une possibilité, la partie fixe une décision.
 
-* **`getExpectedRoundsCount(game, playerCount)`** : détermine le nombre de manches prévu lorsqu'un jeu configure une limite de manches dépendante du nombre de participants (ex. Papayoo), ou retourne `null` sinon.
-  * **Contexte :** Le but de cette fonction est de fournir une règle de durée prévue lorsque la configuration du jeu dépend du nombre de joueurs.
-  * **Entrée :** `game: Game`, `playerCount: number`.
-  * **Sortie :** `number | null`.
-  * **Contraintes :** Retourner `null` si le jeu n'impose pas un nombre fixe de manches lié à l'effectif ; ne pas coder de logique d'interface.
-  * **Condition d'application / Vérification :** Vérifier que le retour est soit `null`, soit un entier strictement positif (`console.log('expected rounds:', count)`).
-  * **Spécifications additionnelles :** Documenter clairement tout cas particulier de configuration dans `games.json`.
+**L'activité et l'élimination.** `active` et `elimination_order` existent pour les jeux où l'on sort du jeu. La Bataille corse en est l'illustration, mais le domaine ne le sait pas : il manipule ces champs de façon générique.
 
-#### `roundRules.ts` (+ `roundRules.test.ts`)
-* **`validateRoundInput(game, playerIds, input)`** : contrôle la validité des données saisies pour une manche en fonction du mode `game.scoring_kind` configuré :
-  * `points` : vérifie qu'une valeur numérique valide est fournie pour chaque participant ;
-  * `hierarchy` : vérifie que chaque participant dispose d'un rang unique compris entre `1` et `N` (sans doublon ni rang manquant) ;
-  * `criteria` : vérifie la présence des valeurs saisies pour chaque participant sur les critères du jeu ;
-  * `winner` : vérifie que `winnerId` correspond bien à l'un des participants de la partie.
-  * **Contexte :** Le but de cette fonction est de garantir l'intégrité des données d'une manche avant son ajout ou sa modification dans une partie.
-  * **Entrée :** `game: Game`, `playerIds: string[]`, `input: RoundInput`.
-  * **Sortie :** `{ valid: boolean; reason?: string }`.
-  * **Contraintes :** Rejeter les valeurs `NaN`, les rangs dupliqués ou hors plage `1..N`, les identifiants joueurs absents ou invalides, et les objets `null`/non objets.
-  * **Condition d'application / Vérification :** Vérifier que la sortie respecte `{ valid: boolean, reason?: string }` et tracer les échecs de validation (`console.log('validation result:', res)`).
-  * **Spécifications additionnelles :** Maintenir l'alignement entre les structures `RoundRules` de `types.ts` et les contrôles de chaque `scoring_kind`.
+**L'égalité sur un critère.** `tie_policy` ne s'applique qu'à `most`. `none` n'accorde les points à personne en cas d'égalité, `shared` les partage entre les ex æquo.
 
-#### `scoring.ts` (+ `scoring.test.ts`)
-Moteur de calcul générique piloté par les propriétés du modèle `Game` (`scoring_kind`, `winner`, `target_score`, `criteria`) :
+**Saisies de manche**
 
-* **`resolveRankLabel(rank, totalPlayers, game)`** *(interne)* : associe un libellé de rang à une position de manche si le jeu définit une hiérarchie nommée (ex. titres de fin de manche au Président), ou retourne un rang générique.
-  * **Contexte :** Le but de cette fonction est de traduire une position numérique (`1..N`) en libellé lisible lorsque le mode hiérarchique utilise des titres ou des rangs nommés.
-  * **Entrée :** `rank: number`, `totalPlayers: number`, `game: Game`.
-  * **Sortie :** `string` (libellé du rang).
-  * **Contraintes :** Ne doit pas dépendre de la langue d'affichage React ni muter `game`.
-  * **Condition d'application / Vérification :** Vérifier que la sortie est une chaîne non vide (`typeof label === 'string' && label.length > 0`) et afficher un contrôle (`console.log('rank label:', rank, label)`).
-  * **Spécifications additionnelles :** Gérer les petits effectifs (ex. 3 joueurs) sans produire de doublons de titres incohérents.
+```ts
+type PointsRoundInput = Record<string, number>;
+type HierarchyRoundInput = Record<string, number>;
+type CriteriaRoundInput = Record<string, Record<string, number | boolean>>;
 
-* **`computeRoundScores(game, playerIds, input)`** : calcule les points obtenus par chaque participant sur **une seule manche** selon le mécanisme configuré dans `game.scoring_kind` :
-  * `points` : applique directement les valeurs numériques saisies par participant (ex. Papayoo) ;
-  * `hierarchy` : convertit le rang d'arrivée de chaque participant en points selon une grille décroissante (`N - rang`, ex. Président) ;
-  * `criteria` : évalue dynamiquement chaque critère défini dans `game.criteria` selon sa règle d'attribution (`each` : points accordés si le critère est validé, `per_unit` : points multipliés par la quantité saisie, `most` : points attribués au participant unique détenant la valeur maximale, ex. Scopa) ;
-  * `winner` : attribue `1` point au vainqueur désigné de la manche (ex. Bataille corse).
-  * **Contexte :** Le but de cette fonction est de transformer la saisie brute d'une manche (`Round.input`) en un score numérique normalisé par joueur.
-  * **Entrée :** `game: Game`, `playerIds: string[]`, `input: unknown`.
-  * **Sortie :** `Record<string, number>` associant chaque `playerId` à son score de manche.
-  * **Contraintes :** Chaque `playerId` présent dans `playerIds` doit figurer dans l'objet retourné avec un nombre fini (`Number.isFinite`) ; aucune mutation de `input` ou `playerIds`.
-  * **Condition d'application / Vérification :** Vérifier que toutes les clés attendues sont présentes et numériques (`console.log('round scores:', scores)`).
-  * **Spécifications additionnelles :** En cas d'égalité stricte sur un critère `most`, n'attribuer le bonus que si la règle le prévoit (ex. un seul maximum strict > 0).
+interface WinnerRoundInput {
+  winner_id: string;
+}
 
-* **`computeTotals(match, game)`** : agrège les scores de toutes les manches enregistrées dans `match.rounds` pour chaque participant.
-  * **Contexte :** Le but de cette fonction est de fournir le score cumulé courant de chaque joueur à partir de l'historique des manches.
-  * **Entrée :** `match: Match`, `game: Game`.
-  * **Sortie :** `Record<string, number>` (total cumulé par `player_id`).
-  * **Contraintes :** Si `match.rounds` est vide, retourner `0` pour chaque participant ; ne pas muter `match`.
-  * **Condition d'application / Vérification :** Vérifier que la somme correspond bien à l'addition des manches (`console.log('totals:', totals)`).
-  * **Spécifications additionnelles :** Recalculer systématiquement depuis `match.rounds` afin que la modification d'une manche (`updateRound`) mette automatiquement à jour les totaux.
+type RoundInput =
+  | PointsRoundInput
+  | HierarchyRoundInput
+  | CriteriaRoundInput
+  | WinnerRoundInput;
+```
 
-* **`isGameOver(match, game)`** : évalue génériquement les conditions d'arrêt d'une partie à partir de la configuration du jeu (statut déjà clos, manche unique décisive pour `winner`, nombre de manches prévu atteint, ou seuil `game.target_score` atteint par un unique leader sans égalité en tête).
-  * **Contexte :** Le but de cette fonction est de détecter si une partie a atteint sa condition de fin selon les paramètres du jeu.
-  * **Entrée :** `match: Match`, `game: Game`.
-  * **Sortie :** `boolean`.
-  * **Contraintes :** Fonction pure et déterministe ; ne modifie pas `match.status`.
-  * **Condition d'application / Vérification :** Vérifier que la valeur retournée est strictement booléenne (`typeof over === 'boolean'`) et tracer l'évaluation (`console.log('isGameOver:', over, { matchId: match.id, rounds: match.rounds.length })`).
-  * **Spécifications additionnelles :** Si `game.target_score` est défini et qu'il y a égalité au score maximal, retourner `false` tant qu'il n'y a pas de leader unique.
+`JsonValue` et `JsonObject` décrivent les valeurs autorisées dans les règles descriptives. Ce choix évite le `any` tout en laissant le champ `rules` ouvert aux informations propres à chaque jeu.
 
-* **`computeRanking(match, game)`** : produit le classement final ordonné (`Standing[]`) avec rang, score total, libellé de position éventuel et indicateur `is_winner`, en appliquant le sens de victoire défini par `game.winner` (score le plus élevé ou score le plus bas) et la gestion des ex æquo.
-  * **Contexte :** Le but de cette fonction est de calculer le classement ordonné des joueurs et d'identifier le ou les vainqueurs selon la règle de victoire du jeu.
-  * **Entrée :** `match: Match`, `game: Game`.
-  * **Sortie :** `Standing[]` trié du premier au dernier.
-  * **Contraintes :** Ne pas muter `match.participants` ; attribuer le même `rank` aux joueurs ex æquo sur le critère de classement et marquer `is_winner: true` pour `rank === 1`.
-  * **Condition d'application / Vérification :** Vérifier que `Array.isArray(ranking)` et que chaque élément possède `player_id`, `rank`, `score` et `is_winner` (`console.log('ranking:', JSON.stringify(ranking))`).
-  * **Spécifications additionnelles :** Prévoir un critère de départage secondaire optionnel (ex. dernière manche) si les scores cumulés sont égaux.
+- **Contexte :** centraliser le vocabulaire métier et les contrats de données partagés entre le domaine, l'infrastructure et la présentation.
+- **Entrée :** définitions statiques de types, interfaces et unions TypeScript.
+- **Sortie :** types exportés, sans émission de code runtime bloquant.
+- **Contraintes :** aucune logique métier, aucun appel runtime externe (`Date`, `localStorage`, React), aucun `any` non justifié.
+- **Vérification :** `npx tsc -b --noEmit` ; un objet `Match` incomplet est rejeté par le compilateur.
+- **Spécifications :** maintenir la cohérence des noms de champs avec le modèle de données et les statuts prévus dès le MVP (`in_progress`, `paused`, `finished`, `abandoned`).
 
-#### `matchRules.ts` (+ `matchRules.test.ts`)
-* **`createMatch(params)`** : initialise un nouvel objet `Match` (`status: 'in_progress'`, `rounds: []`, participants ordonnés) à partir d'un identifiant, d'un jeu, des identifiants de joueurs et d'une date de début.
-  * **Contexte :** Le but de cette fonction est de construire un état initial cohérent pour une nouvelle partie.
-  * **Entrée :** `{ id: string; game: Game; playerIds: string[]; startedAt: string }`.
-  * **Sortie :** `Match` initialisé avec `status: 'in_progress'` et `rounds: []`.
-  * **Contraintes :** Ne pas appeler `crypto.randomUUID()` ni `new Date()` à l'intérieur de la fonction (les recevoir via `params`).
-  * **Condition d'application / Vérification :** Vérifier la structure de l'objet `Match` retourné (`console.log('created match:', match)`).
-  * **Spécifications additionnelles :** Assigner un numéro de place (`seat`) séquentiel (`1..N`) à chaque participant.
+#### `index.ts` — Implémenté
 
-* **`addRound(match, game, input, updatedAt)`** : valide la saisie puis retourne une nouvelle instance de `Match` avec la manche ajoutée en fin de liste et `updated_at` mis à jour.
-  * **Contexte :** Le but de cette fonction est d'enregistrer une nouvelle manche de manière immuable après validation.
-  * **Entrée :** `match: Match`, `game: Game`, `input: RoundInput`, `updatedAt: string`.
-  * **Sortie :** Nouveau `Match` avec `rounds` incrémenté et `position` égale au numéro de manche (`rounds.length + 1`).
-  * **Contraintes :** Lever une erreur explicite si `validateRoundInput` échoue ; ne jamais muter `match` ni `match.rounds`.
-  * **Condition d'application / Vérification :** Vérifier que `nextMatch !== match`, que `nextMatch.rounds.length === match.rounds.length + 1` et tracer la manche ajoutée (`console.log('added round:', nextMatch.rounds.at(-1))`).
-  * **Spécifications additionnelles :** Maintenir la numérotation continue des positions de manches (`1, 2, 3...`).
+Point d'entrée unique (`@/domain/entities`) qui réexporte `./types` pour éviter des chemins d'import longs ou fragmentés.
 
-* **`updateRound(match, game, position, input, updatedAt)`** : valide la nouvelle saisie et remplace la manche ciblée (`position`) sans modifier les autres manches ni muter l'objet d'origine.
-  * **Contexte :** Le but de cette fonction est de permettre la correction d'une manche déjà saisie tout en préservant l'immutabilité de l'historique.
-  * **Entrée :** `match: Match`, `game: Game`, `position: number`, `input: RoundInput`, `updatedAt: string`.
-  * **Sortie :** Nouveau `Match` avec la manche à `position` mise à jour et `updated_at` actualisé.
-  * **Contraintes :** Valider `input` avec `validateRoundInput` ; ne pas muter `match` ni les autres manches.
-  * **Condition d'application / Vérification :** Vérifier que seule la manche à `position` a changé (`console.log('updated round at', position, ':', nextMatch.rounds.find(r => r.position === position))`).
-  * **Spécifications additionnelles :** S'assurer que le recalcul des totaux et du classement reflète immédiatement la correction.
+- **Entrée :** exports de `./types`.
+- **Sortie :** réexportation de l'ensemble des types et interfaces.
+- **Contraintes :** ne contient que des instructions `export * from './types'`.
+- **Vérification :** l'import depuis le dossier `entities` résout les mêmes types que l'import direct depuis `types.ts`.
+- **Spécifications :** à mettre à jour si de nouveaux fichiers de types sont ajoutés dans `entities/`.
 
-* **`finishMatch(match, updatedAt)`** : retourne une copie de `Match` avec le statut `'finished'` et la date de mise à jour.
-  * **Contexte :** Le but de cette fonction est de clôturer formellement une partie dans le domaine.
-  * **Entrée :** `match: Match`, `updatedAt: string`.
-  * **Sortie :** Nouveau `Match` avec `status: 'finished'` et `updated_at: updatedAt`.
-  * **Contraintes :** Ne pas muter `match` d'origine ; conserver l'intégralité des participants et des manches.
-  * **Condition d'application / Vérification :** Vérifier que `finished.status === 'finished'` (`console.log('finished match:', finished.id, finished.status)`).
-  * **Spécifications additionnelles :** Réutiliser cette logique ou une fonction similaire pour les autres transitions de statut (`paused`, `abandoned`) lors des étapes suivantes.
+### 5.2 `domain/ports/` — Contrats d'accès aux données
 
----
+Trois interfaces pures. En architecture hexagonale, on les appelle des **ports** : ils expriment ce que le domaine attend de l'extérieur, sans dire comment l'extérieur le fournit. Ils découplent la logique et l'application de la technologie de stockage (`localStorage`, JSON, API).
 
-### `src/infrastructure/` — Données et persistance
+```ts
+interface GameRepository {
+  findAll(): Game[];
+  findById(id: string): Game | null;
+}
 
-#### `data/`
-* **`games.json`** : catalogue des jeux au format JSON conforme aux types `Game` et `Criterion`, illustrant les 4 modes de comptage du domaine : **Papayoo** (`points`), **Président** (`hierarchy`), **Scopa** (`criteria` avec ses critères) et **Bataille corse** (`winner`).
-  * **Contexte :** Le but de ce fichier est de fournir le référentiel initial des jeux et de leurs règles sous forme de données structurées.
-  * **Entrée :** Tableau JSON d'objets conformes à `Game`.
-  * **Sortie :** Données JSON chargées par l'infrastructure.
-  * **Contraintes :** JSON valide (guillemets doubles, pas de commentaires JSON ni virgules traînantes), identifiants uniques, `players_min <= players_max`.
-  * **Condition d'application / Vérification :** Vérifier le parsing JSON et la présence des champs clés (`console.log('games.json loaded:', games.map(g => g.id))`).
-  * **Spécifications additionnelles :** Renseigner `criteria` uniquement lorsque le mode de comptage repose sur des critères (`scoring_kind: 'criteria'`).
+interface PlayerRepository {
+  findAll(): Player[];
+  findById(id: string): Player | null;
+  save(player: Player): void;
+}
 
-* *(Optionnel / associé)* **`JsonGameRepository.ts`** : implémente `GameRepository` en lisant `games.json`.
-  * **Contexte :** Le but de cette classe est d'adapter le fichier `games.json` à l'interface `GameRepository` attendue par l'application.
-  * **Entrée :** Données importées depuis `./games.json` ; `id: string` pour `findById`.
-  * **Sortie :** `Game[]` pour `findAll`, `Game | null` pour `findById`.
-  * **Contraintes :** Implémenter strictement `GameRepository` ; ne pas exposer la structure brute du fichier si une normalisation est nécessaire.
-  * **Condition d'application / Vérification :** Vérifier que `findAll()` retourne un tableau non vide et `findById('inexistant')` retourne `null` (`console.log('JsonGameRepository games:', repo.findAll().length)`).
-  * **Spécifications additionnelles :** Activer `resolveJsonModule` dans la configuration TypeScript si l'import JSON est statique.
+interface MatchRepository {
+  save(match: Match): void;
+  findById(id: string): Match | null;
+  findInProgress(): Match | null;
+  findAll(): Match[];
+}
+```
 
-#### `storage/` *(si persistance locale activée)*
-* **`storageClient.ts`** : helpers génériques (`readJson`, `writeJson`) encapsulant `localStorage` avec un préfixe versionné (`atout:v1:`) et une gestion d'erreur (`try/catch`) en cas de donnée absente ou corrompue.
-  * **Contexte :** Le but de ce module est de sécuriser et versionner l'accès au `localStorage` afin d'éviter qu'une donnée corrompue ou un quota dépassé ne fasse planter l'application.
-  * **Entrée :** `readJson<T>(key: string, fallback: T)` et `writeJson<T>(key: string, value: T)`.
-  * **Sortie :** Valeur désérialisée de type `T` ou `fallback` pour `readJson` ; `void` pour `writeJson`.
-  * **Contraintes :** Toujours préfixer la clé avec `atout:v1:` ; entourer `JSON.parse` et `localStorage` de blocs `try/catch`.
-  * **Condition d'application / Vérification :** Tester avec une clé corrompue dans `localStorage` et vérifier que `fallback` est renvoyé sans exception (`console.log('readJson fallback:', readJson('test', []))`).
-  * **Spécifications additionnelles :** Incrémenter la version du préfixe (`v2`, etc.) si le format stocké change de manière incompatible.
+Ces contrats sont volontairement synchrones. Ce n'est pas un oubli : `localStorage` l'est lui-même, et promettre ces méthodes contaminerait les hooks et le domaine sans bénéfice immédiat. Le passage à l'asynchrone sera justifié le jour où une source distante apparaîtra.
 
-* **`LocalStorageMatchRepository.ts`** : implémente `MatchRepository` (`save`, `findById`, `findInProgress`, `findAll`).
-  * **Contexte :** Le but de cette classe est de persister les parties en cours et terminées dans `localStorage`.
-  * **Entrée :** `match: Match` pour `save`, `id: string` pour `findById`.
-  * **Sortie :** `void`, `Match | null`, `Match | null`, `Match[]` selon la méthode.
-  * **Contraintes :** Passer par `storageClient` ; ne pas contenir de règles de calcul de score.
-  * **Condition d'application / Vérification :** Vérifier la persistance après `save` et relecture (`console.log('match persisted:', repo.findById(match.id)?.id)`).
-  * **Spécifications additionnelles :** Mettre à jour sur place si un `Match` de même `id` existe déjà.
+`findInProgress` mérite une règle écrite, car le contrat demande « la partie en cours » au singulier alors que le stockage peut en contenir plusieurs : toute implémentation doit renvoyer la plus récente selon `updated_at`, avec départage par `id`. Sans cela, le comportement ne serait pas déterministe.
 
-* **`LocalStoragePlayerRepository.ts`** : implémente `PlayerRepository` (`findAll`, `findById`, `save`).
-  * **Contexte :** Le but de cette classe est de conserver la liste des joueurs locaux entre deux sessions.
-  * **Entrée :** `player: Player` pour `save`, `id: string` pour `findById`.
-  * **Sortie :** `Player[]`, `Player | null`, `void` selon la méthode.
-  * **Contraintes :** Passer par `storageClient` ; gérer gracieusement l'absence de joueurs enregistrés (`[]`).
-  * **Condition d'application / Vérification :** Vérifier que `findAll()` renvoie un tableau de `Player` (`console.log('players count:', repo.findAll().length)`).
-  * **Spécifications additionnelles :** Éviter les doublons d'identifiant lors des sauvegardes successives.
+| Fichier | Rôle | Contraintes | Vérification |
+|---|---|---|---|
+| `GameRepository.ts` | contrat du catalogue (`findAll`, `findById`) | interface pure, sans implémentation ni dépendance à `infrastructure/` | `findAll()` non vide, `findById('inexistant')` → `null` |
+| `PlayerRepository.ts` | contrat des joueurs (`findAll`, `findById`, `save`) | interface uniquement, sans accès direct à `localStorage` ou au réseau ; unicité ou mise à jour propre au `save` | `save` puis `findById` renvoie le joueur |
+| `MatchRepository.ts` | contrat des parties (`save`, `findById`, `findInProgress`, `findAll`) | indépendant du stockage et des hooks ; sélection déterministe s'il existe plusieurs parties | `findInProgress()` déterministe, partie inconnue → `null` |
 
----
+- **Spécifications :** prévoir l'évolution (jeux personnalisés, filtrage) sans casser `findAll` et `findById`.
 
-### `src/presentation/` — Interface utilisateur et état
+### 5.3 `domain/rules/` — Logique métier pure et tests Vitest
 
-#### `hooks/`
+Les règles sont pures : le résultat ne dépend que des arguments, et la fonction ne modifie jamais les objets qu'elle reçoit. On ne transforme pas une partie en place ; on en construit une nouvelle. Elles sont génériques et pilotées par la configuration du jeu (`Game`), sans effet de bord ni mutation, et accompagnées de leurs fichiers de tests unitaires `.test.ts`.
+
+#### `gameRules.ts` — Implémenté
+
+```ts
+normalizeText(value: string): string
+filterGames(games: readonly Game[], query: string): Game[]
+canStartMatch(game: Game, playerCount: number): { valid: boolean; reason?: string }
+getExpectedRoundsCount(game: Game, playerCount: number): number | null
+```
+
+**`normalizeText`** *(interne)*
+- **Contexte :** uniformiser les chaînes pour une recherche insensible aux accents et aux majuscules.
+- **Entrée / Sortie :** `value: string` → `string` normalisée (minuscules, sans signes diacritiques, extrémités nettoyées, espaces compactés).
+- **Contraintes :** fonction pure et déterministe ; ne lève pas d'erreur sur une chaîne vide ; utilise la décomposition Unicode (`NFD`) et la suppression des marques combinantes.
+- **Vérification :** `normalizeText('Éléphant')` → `'elephant'`.
+
+**`filterGames`**
+- **Contexte :** permettre à l'utilisateur de retrouver rapidement un jeu dans la bibliothèque.
+- **Entrée / Sortie :** `games: readonly Game[]`, `query: string` → `Game[]` des jeux correspondants, ou la liste complète si `query` est vide.
+- **Contraintes :** ne mute pas le tableau d'origine ; recherche sur le nom **et** l'identifiant ; gère les espaces superflus.
+- **Vérification :** requête vide → liste complète ; requête accentuée → mêmes résultats que sans accent ; le résultat est un tableau de `Game`.
+
+**`canStartMatch`**
+- **Contexte :** empêcher le démarrage d'une partie si le nombre de participants est incompatible avec les bornes du jeu.
+- **Entrée / Sortie :** `game: Game`, `playerCount: number` → `{ valid: boolean; reason?: string }`.
+- **Contraintes :** bornes inclusives (`playerCount >= game.players_min` et `playerCount <= game.players_max`) ; rejeter les nombres négatifs, non entiers ou hors bornes ; message d'erreur clair indiquant les bornes attendues.
+- **Vérification :** la sortie contient toujours un booléen `valid` et, si `valid === false`, une `reason` non vide.
+
+**`getExpectedRoundsCount`**
+- **Contexte :** fournir une règle de durée prévue lorsque la configuration du jeu dépend du nombre de joueurs.
+- **Entrée / Sortie :** `game: Game`, `playerCount: number` → `number | null`.
+- **Contraintes :** `fixed` se lit tel quel ; `per_player` se multiplie par l'effectif ; `by_player_count` sélectionne la plage correspondante ; `chosen` renvoie `null`, puisque la valeur est portée par `Match.planned_rounds` ; ne pas coder de logique d'interface.
+- **Vérification :** retour `null` ou entier strictement positif ; documenter tout cas particulier de configuration dans `games.json`.
+
+#### `roundRules.ts` — Implémenté
+
+```ts
+validateRoundInput(
+  game: Game,
+  playerIds: readonly string[],
+  input: unknown,
+): { valid: boolean; reason?: string }
+```
+
+- **Contexte :** garantir l'intégrité des données d'une manche avant son ajout ou sa modification dans une partie.
+- **Entrée / Sortie :** `game: Game`, `playerIds: readonly string[]`, `input: unknown` → `{ valid: boolean; reason?: string }`.
+- **Contraintes :** ne lève pas d'exception, retourne un verdict ; rejette `NaN`, rangs dupliqués ou hors plage `1..N`, joueurs ou critères inconnus, `null`, tableaux, doublons de joueurs et identifiants vides.
+- **Vérification :** la sortie respecte toujours `{ valid, reason? }`, avec une `reason` non vide quand `valid` est faux.
+- **Spécifications :** maintenir l'alignement entre les contrôles et les types `RoundInput` de `types.ts`.
+
+La fonction aiguille vers le contrôle adapté au mode.
+
+| Mode | Contrôle |
+|---|---|
+| `points` | score fini pour chaque joueur, aucun joueur inconnu |
+| `hierarchy` | rang entier unique de `1..N` pour chaque joueur |
+| `criteria` | `each` → booléen ; `per_unit`/`most` → entier ≥ 0 ; critères exactement ceux du jeu |
+| `winner` | `winner_id` seul champ autorisé, participant existant |
+
+#### `scoringRules.ts` — Implémenté
+
+Moteur de calcul générique piloté par les propriétés du modèle `Game` (`scoring_kind`, `winning_direction`, `target_score`, `criteria`).
+
+```ts
+computeRoundScores(game, playerIds, roundInput): Record<string, number>
+computeTotals(game, match): Record<string, number>
+resolveRankLabel(rank: number): string
+isGameOver(game, totals, roundsCount?, plannedRounds?): boolean
+isMatchOver(game, match): boolean
+computeRanking(game, totals): Standing[]
+computeMatchRanking(game, match): Standing[]
+```
+
+**`computeRoundScores`**
+- **Contexte :** transformer la saisie brute d'une manche (`Round.input`) en un score numérique normalisé par joueur.
+- **Entrée / Sortie :** `game: Game`, `playerIds: readonly string[]`, `roundInput: unknown` → `Record<string, number>`.
+- **Comportement :** `points` applique directement les valeurs saisies (ex. Papayoo) ; `winner` attribue `1` au vainqueur (ex. Bataille corse) ; `hierarchy` convertit le rang en `N − rang` (ex. Président) ; `criteria` évalue chaque critère selon `each` (points si validé), `per_unit` (quantité × points) ou `most` (points au maximum strict > 0, avec `tie_policy` `none`/`shared`, ex. Scopa).
+- **Contraintes :** chaque `playerId` figure dans le résultat avec un nombre fini (`Number.isFinite`) ; aucune mutation de `input` ni de `playerIds`.
+- **Vérification :** toutes les clés attendues sont présentes et numériques ; en cas d'égalité stricte sur `most`, le bonus n'est accordé que si la politique le prévoit.
+
+**`computeTotals`**
+- **Contexte :** fournir le score cumulé courant de chaque joueur à partir de l'historique des manches.
+- **Entrée / Sortie :** `game: Game`, `match: Pick<Match, 'rounds' | 'participants'>` → `Record<string, number>`.
+- **Comportement :** trie les manches par `position` et recalcule systématiquement depuis `match.rounds`.
+- **Contraintes :** `rounds` vide → `0` pour chaque participant ; ne mute pas `match`.
+- **Vérification :** la somme correspond à l'addition des manches ; une correction via `updateRound` met immédiatement à jour les totaux.
+
+**`resolveRankLabel`**
+- **Contexte :** traduire une position numérique en libellé lisible.
+- **Entrée / Sortie :** `rank: number` → `string` (`1er`, `2e`…).
+- **Contraintes :** libellé neutre ; aucun titre propre à un jeu ; aucune dépendance à la langue d'affichage React ; retour `'-'` pour un rang invalide.
+- **Vérification :** chaîne non vide pour un rang valide.
+- **Spécifications :** les petits effectifs (ex. 3 joueurs) doivent produire des libellés cohérents, sans doublon.
+
+**`isGameOver`**
+- **Contexte :** détecter si une partie a atteint sa condition de fin selon les paramètres du jeu.
+- **Entrée / Sortie :** `game: Game`, `totals: Readonly<Record<string, number>>`, `roundsCount = 0`, `plannedRounds = null` → `boolean`.
+- **Comportement :** s'arrête lorsque le nombre de manches prévu est atteint, ou lorsqu'un score cible est franchi par un leader unique ; en cas d'égalité en tête, la partie continue.
+- **Contraintes :** fonction pure et déterministe ; ne modifie pas `match.status` ; une cible ne peut être atteinte qu'après au moins une manche.
+- **Vérification :** retour strictement booléen ; cible atteinte par deux joueurs → `false`.
+
+**`isMatchOver`**
+- **Contexte :** compléter l'évaluation à partir de l'état complet de la partie.
+- **Entrée / Sortie :** `game: Game`, `match: Pick<Match, 'status' | 'planned_rounds' | 'rounds' | 'participants'>` → `boolean`.
+- **Comportement :** `finished`/`abandoned` → `true` ; `manual` → `false` ; `last_active_player` → `true` s'il reste au plus un actif ; sinon délégation à `isGameOver`, avec `planned_rounds` uniquement lorsque `end_condition` vaut `rounds`.
+- **Contraintes :** ne modifie rien.
+- **Vérification :** `finished`/`abandoned` → `true`, `manual` → `false`, un seul actif → `true`.
+
+**`computeRanking`**
+- **Contexte :** calculer le classement ordonné et identifier le ou les vainqueurs selon la règle de victoire du jeu.
+- **Entrée / Sortie :** `game: Game`, `totals: Readonly<Record<string, number>>` → `Standing[]` trié du premier au dernier.
+- **Comportement :** applique `winning_direction` (`highest`/`lowest`) ; les ex æquo partagent le même rang ; `is_winner` vaut `true` pour le rang 1 ; départage stable par `player_id`.
+- **Contraintes :** ne mute pas les entrées.
+- **Vérification :** chaque élément possède `player_id`, `score`, `rank`, `tied`, `is_winner`.
+- **Spécifications :** un départage secondaire optionnel (ex. dernière manche) pourra être ajouté si les scores cumulés sont égaux ; un libellé de position optionnel pourra être ajouté à `Standing` si l'interface en a besoin.
+
+**`computeMatchRanking`**
+- **Contexte :** produire le classement d'une partie selon son mode de classement.
+- **Entrée / Sortie :** `game: Game`, `match: Pick<Match, 'rounds' | 'participants'>` → `Standing[]`.
+- **Comportement :** en mode `elimination`, les joueurs encore actifs sont classés en premier selon leurs scores, puis les éliminés, du dernier sorti au premier ; sinon délégation à `computeRanking`.
+- **Contraintes :** ne mute pas `match.participants`.
+- **Vérification :** l'ordre respecte les rangs d'élimination.
+
+#### `matchRules.ts` — Implémenté
+
+```ts
+createMatch(params: {
+  id: string;
+  game: Game;
+  playerIds: readonly string[];
+  startedAt: string;
+  plannedRounds?: number | null;
+}): Match
+
+addRound(match, game, input, updatedAt): Match
+updateRound(match, game, position, input, updatedAt): Match
+finishMatch(match, updatedAt): Match
+eliminateParticipant(match, playerId, updatedAt): Match
+```
+
+**`createMatch`**
+- **Contexte :** construire un état initial cohérent pour une nouvelle partie.
+- **Entrée / Sortie :** `{ id, game, playerIds, startedAt, plannedRounds? }` → `Match` avec `status: 'in_progress'` et `rounds: []`.
+- **Comportement :** vérifie les bornes via `canStartMatch`, l'unicité des joueurs, valide `plannedRounds` uniquement si `round_limit.type === 'chosen'` (minimum par défaut 1, maximum optionnel), attribue les places de `1..N`, initialise `active: true` et `elimination_order: null`.
+- **Contraintes :** ne pas appeler `crypto.randomUUID()` ni `new Date()` à l'intérieur ; tout est reçu via `params`.
+- **Vérification :** structure conforme, sièges séquentiels, `status: 'in_progress'`, `rounds: []`.
+
+**`addRound`**
+- **Contexte :** enregistrer une nouvelle manche de manière immuable après validation.
+- **Entrée / Sortie :** `match`, `game`, `input`, `updatedAt` → nouveau `Match` avec `rounds` incrémenté et `position = rounds.length + 1`.
+- **Contraintes :** vérifie que la partie est modifiable, que le jeu correspond, que les positions sont continues ; lève une erreur explicite si `validateRoundInput` échoue ; ne mute ni `match` ni `match.rounds` ; clone la saisie.
+- **Vérification :** `nextMatch !== match`, `nextMatch.rounds.length === match.rounds.length + 1`, numérotation continue (`1, 2, 3...`).
+
+**`updateRound`**
+- **Contexte :** permettre la correction d'une manche déjà saisie tout en préservant l'immutabilité de l'historique.
+- **Entrée / Sortie :** `match`, `game`, `position`, `input`, `updatedAt` → nouveau `Match` avec la manche ciblée mise à jour.
+- **Contraintes :** vérifie que la partie est modifiable, que le jeu correspond, que les positions sont continues et que `position` existe ; valide `input` avec `validateRoundInput` ; ne mute ni `match` ni les autres manches.
+- **Vérification :** seule la manche à `position` a changé ; le recalcul des totaux et du classement reflète immédiatement la correction.
+
+**`finishMatch`**
+- **Contexte :** clôturer formellement une partie dans le domaine.
+- **Entrée / Sortie :** `match`, `updatedAt` → nouveau `Match` avec `status: 'finished'` et `updated_at: updatedAt`.
+- **Contraintes :** ne mute pas `match` d'origine ; conserve l'intégralité des participants et des manches ; idempotente si déjà `finished` ; refuse une partie `abandoned`.
+- **Vérification :** `finished.status === 'finished'`.
+- **Spécifications :** les transitions `paused` et `abandoned` restent à prévoir ; elles ne sont pas implémentées à ce stade.
+
+**`eliminateParticipant`**
+- **Contexte :** marquer un participant comme sorti du jeu.
+- **Entrée / Sortie :** `match`, `playerId`, `updatedAt` → nouveau `Match`.
+- **Comportement :** passe `active` à `false`, attribue l'ordre d'élimination suivant (`max + 1`) ; ne fait rien si le joueur est déjà inactif.
+- **Contraintes :** vérifie que la partie est modifiable et que le joueur participe ; refuse d'éliminer le dernier joueur actif ; ne mute pas `match`.
+- **Vérification :** `active: false`, `elimination_order` croissant.
+
+Le point commun de toutes ces fonctions : aucune ne teste l'identifiant d'un jeu.
+
+## 6. L'infrastructure
+
+### 6.1 `infrastructure/data/`
+
+#### `games.json` — Implémenté
+
+Quatre jeux fournis avec l'application, choisis pour couvrir les quatre modes de comptage.
+
+| Jeu | Mode | Sens | Fin | Particularité |
+|---|---|---|---|---|
+| Papayoo | `points` | `lowest` | `rounds` | `by_player_count` (3/2/1 manches selon l'effectif) |
+| Président | `hierarchy` | `highest` | `rounds` | `chosen { min: 1 }` |
+| Scopa | `criteria` | `highest` | `target_score: 11` | critères `most`, `each`, `per_unit` |
+| Bataille corse | `winner` | `highest` | `last_active_player` | `ranking_mode: elimination` |
+
+- **Contexte :** fournir le référentiel initial des jeux et de leurs règles sous forme de données structurées.
+- **Entrée / Sortie :** tableau JSON d'objets conformes à `Game` → données chargées par l'infrastructure.
+- **Contraintes :** JSON valide (guillemets doubles, pas de commentaires ni virgules traînantes), identifiants uniques, `players_min <= players_max` ; renseigner `criteria` uniquement lorsque `scoring_kind` vaut `criteria`.
+- **Vérification :** le parsing JSON passe et les champs clés sont présents ; le repository charge 4 jeux et rejette un fichier incohérent.
+
+#### `JsonGameRepository.ts` — Implémenté
+
+Adaptateur qui transforme `games.json` en objets `Game`. Il ne se contente pas de lire : il valide à la frontière du système, car un JSON écrit par un humain est faillible.
+
+- **Contexte :** adapter le fichier `games.json` à l'interface `GameRepository` attendue par l'application.
+- **Entrée / Sortie :** données importées depuis `./games.json` ; `id: string` pour `findById` → `Game[]` ou `Game | null`.
+- **Contrôles :** champs obligatoires, types, énumérations, unicité des identifiants, cohérence `end_condition`/`target_score`/`round_limit`, couverture complète des effectifs par `by_player_count`, cohérence des critères.
+- **Comportement :** force `source: 'builtin'` ; lève une exception préfixée par `[games.json]` avec le champ fautif ; retourne des copies profondes.
+- **Contraintes :** implémenter strictement `GameRepository` ; ne pas exposer la structure brute du fichier si une normalisation est nécessaire.
+- **Vérification :** `findAll()` renvoie 4 jeux ; `findById('inexistant')` → `null` ; un catalogue invalide lève une erreur explicite.
+- **Spécifications :** `resolveJsonModule` est activé dans la configuration TypeScript pour l'import JSON statique.
+
+### 6.2 `infrastructure/storage/` — Cible V8
+
+Le principe est simple : rendre les données durables sans que le domaine sache où elles vivent. Les repositories de stockage sont de simples adaptateurs de sérialisation. Ils lisent et écrivent ; ils ne calculent aucun score, ne connaissent aucun jeu et n'importent aucune règle.
+
+```ts
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const STORAGE_PREFIX = 'atout:v1:';
+
+readJson<T>(key: string, fallback: T, guard?: (value: unknown) => value is T): T
+writeJson<T>(key: string, value: T): boolean
+```
+
+Toutes les clés sont préfixées par `atout:v1:`, ce qui isole les données de l'application de celles d'autres applications du même domaine. `readJson` accepte une valeur de repli et une garde de type optionnelle : clé absente, JSON invalide ou forme inattendue, elle retourne le repli sans exception. `writeJson` retourne un booléen : un quota dépassé ne doit pas faire planter l'application, mais l'échec doit rester observable.
+
+#### `StorageLike.ts`
+- **Rôle :** interface minimale de stockage (`getItem`, `setItem`), injectée dans les repositories.
+- **Contraintes :** ne pas importer `domain/` ; rester compatible avec `localStorage`.
+- **Vérification :** un faux stockage en mémoire suffit à tester les repositories sans navigateur.
+
+#### `storageClient.ts`
+- **Contexte :** sécuriser et versionner l'accès au `localStorage` afin qu'une donnée corrompue ou un quota dépassé ne fasse pas planter l'application.
+- **Entrée / Sortie :** `readJson(key, fallback, guard?)` → `T` ; `writeJson(key, value)` → `boolean`.
+- **Contraintes :** toujours préfixer la clé avec `atout:v1:` ; entourer l'accès au stockage et `JSON.parse` de `try/catch` ; ne jamais lever d'exception.
+- **Vérification :** clé corrompue → `fallback` ; `setItem` qui échoue → `false` sans exception ; garde de type qui rejette → `fallback`.
+- **Spécifications :** incrémenter la version du préfixe (`v2`, etc.) si le format stocké change de manière incompatible ; une migration devra alors être écrite.
+
+#### `LocalStorageMatchRepository.ts`
+- **Contexte :** persister les parties en cours et terminées dans `localStorage`.
+- **Entrée / Sortie :** `match` pour `save`, `id` pour `findById` → `void`, `Match | null`, `Match | null`, `Match[]` selon la méthode.
+- **Comportement :** `save` est un upsert par `id` (mise à jour sur place si l'identifiant existe, sinon ajout) ; `findAll` renvoie `[]` si la collection est vide ; `findInProgress` retient uniquement `in_progress`, la plus récente selon `updated_at`, départage par `id`.
+- **Contraintes :** passer par `storageClient` ; ne contenir aucune règle de calcul de score ; aucune référence à un jeu.
+- **Vérification :** `save` puis `findById` ; deux `save` de même `id` ne créent pas de doublon ; `findInProgress` ignore les autres statuts et reste déterministe.
+
+#### `LocalStoragePlayerRepository.ts`
+- **Contexte :** conserver la liste des joueurs locaux entre deux sessions.
+- **Entrée / Sortie :** `player` pour `save`, `id` pour `findById` → `Player[]`, `Player | null`, `void` selon la méthode.
+- **Comportement :** upsert par `id` ; `findAll` renvoie `[]` si aucun joueur n'est enregistré.
+- **Contraintes :** passer par `storageClient` ; éviter les doublons d'identifiant lors des sauvegardes successives.
+- **Vérification :** `save` puis `findById` ; sauvegardes successives sans doublon.
+
+> **Invariants V8.** Aucun import de `domain/rules`. Aucune référence à un jeu. Aucun appel à `computeTotals` ou `computeRanking`. Uniquement `Match`, `Player` et les clés de stockage.
+
+### 6.3 `container.ts` — Cible V8
+
+```ts
+createContainer(store?: StorageLike): {
+  gameRepository: GameRepository;
+  matchRepository: MatchRepository;
+  playerRepository: PlayerRepository;
+}
+
+getContainer(): Container   // singleton paresseux pour l'application
+```
+
+- **Contexte :** centraliser l'instanciation des implémentations concrètes afin que les hooks ne dépendent que des interfaces du domaine.
+- **Entrée / Sortie :** classes d'implémentation de `infrastructure/` et interfaces de `domain/ports/` → instances `gameRepository`, `matchRepository`, `playerRepository`.
+- **Contraintes :** point unique d'assemblage des dépendances concrètes ; aucune logique métier ; la fabrique accepte un stockage injecté pour les tests.
+- **Vérification :** les trois repositories sont instanciés et partagent le même stockage ; `gameRepository.findAll()` renvoie 4 jeux ; un faux stockage suffit à construire un conteneur complet.
+- **Spécifications :** faciliter le remplacement ou l'ajout d'une source de données (API ou autre stockage) dans les versions ultérieures.
+
+## 7. La présentation — Cible V9+
+
+À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Le domaine et l'infrastructure sont en avance sur l'interface.
+
+Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
+
+### 7.1 `hooks/`
+
 Font le lien entre les écrans React, les règles de `domain/rules/` et les repositories.
-* **`useGames.ts`** : gère la liste des jeux, la requête de recherche (`searchQuery`, `setSearchQuery`), les jeux filtrés (`filteredGames`) et la récupération d'un jeu par ID (`getGameById`).
-  * **Contexte :** Le but de ce hook est de fournir aux pages de catalogue et de détail l'accès aux jeux et au filtrage réactif.
-  * **Entrée :** Aucun argument requis (utilise `gameRepository` et `filterGames`).
-  * **Sortie :** `{ games, searchQuery, setSearchQuery, filteredGames, getGameById }`.
-  * **Contraintes :** Déléguer le filtrage à `filterGames` (`domain/rules/gameRules.ts`) ; éviter de dupliquer la logique de recherche dans le composant.
-  * **Condition d'application / Vérification :** Vérifier que `filteredGames` se met à jour lorsque `setSearchQuery` est appelé (`console.log('useGames filtered:', filteredGames.length)`).
-  * **Spécifications additionnelles :** Mémoriser la liste des jeux et le résultat filtré avec `useMemo`.
 
-* **`usePlayers.ts`** : gère la liste des joueurs et l'ajout d'un nouveau joueur (`addPlayer`) en évitant les doublons de nom.
-  * **Contexte :** Le but de ce hook est de centraliser la lecture et la création des joueurs locaux.
-  * **Entrée :** Nom du joueur (`name: string`) lors de l'appel à `addPlayer`.
-  * **Sortie :** `{ players, addPlayer }`.
-  * **Contraintes :** Ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository`.
-  * **Condition d'application / Vérification :** Vérifier qu'un joueur ajouté apparaît dans `players` et est retrouvé au rechargement (`console.log('players list:', players)`).
-  * **Spécifications additionnelles :** Comparer les noms sans casse ni espaces superflus pour éviter les doublons évidents.
+| Hook | Rôle |
+|---|---|
+| `useGames` | catalogue, requête de recherche, jeux filtrés, jeu par identifiant |
+| `usePlayers` | liste des joueurs, ajout avec anti-doublon |
+| `useMatch` | cycle de vie de la partie, totaux, classement, fin automatique |
 
-* **`useMatch.ts`** : gère la partie courante (`match`, `game`, `totals`, `ranking`, `gameOver`, `error`, `inProgressMatch`) et expose les actions (`startNewMatch`, `submitRound`, `editRound`, `endMatchManually`).
-  * **Contexte :** Le but de ce hook est d'orchestrer le cycle de vie d'une partie en reliant les règles du domaine, la persistance et l'état React.
-  * **Entrée :** `matchId?: string` en paramètre du hook ; `selectedGame`, `playerIds`, `input`, `position` selon les actions appelées.
-  * **Sortie :** État courant (`match`, `game`, `totals`, `ranking`, `gameOver`, `error`, `inProgressMatch`) et fonctions d'action.
-  * **Contraintes :** Appeler `domain/rules` pour les calculs/transitions et `matchRepository.save` à chaque évolution d'état ; capturer les erreurs de validation dans `error`.
-  * **Condition d'application / Vérification :** Vérifier qu'après `submitRound`, `match.rounds.length` augmente, `totals` est recalculé et la partie est sauvegardée (`console.log('match state after round:', { rounds: match?.rounds.length, totals, gameOver })`).
-  * **Spécifications additionnelles :** Déclencher automatiquement `finishMatch` lorsque `isGameOver` devient `true` après l'ajout d'une manche.
+**`useGames`**
+- **Contexte :** fournir aux pages de catalogue et de détail l'accès aux jeux et au filtrage réactif.
+- **Entrée / Sortie :** aucun argument requis (utilise `gameRepository` et `filterGames`) → `{ games, searchQuery, setSearchQuery, filteredGames, getGameById }`.
+- **Contraintes :** déléguer le filtrage à `filterGames` (`domain/rules/gameRules.ts`) ; éviter de dupliquer la logique de recherche dans le composant ; mémoriser avec `useMemo`.
+- **Vérification :** `filteredGames` se met à jour lorsque `setSearchQuery` est appelé.
 
-#### `components/`
+**`usePlayers`**
+- **Contexte :** centraliser la lecture et la création des joueurs locaux.
+- **Entrée / Sortie :** `name: string` lors de `addPlayer` → `{ players, addPlayer }`.
+- **Contraintes :** ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository` ; comparer les noms sans casse ni espaces superflus, grâce à `normalizeText`, pour éviter les doublons évidents.
+- **Vérification :** un joueur ajouté apparaît dans `players` et est retrouvé au rechargement.
+
+**`useMatch`**
+- **Contexte :** orchestrer le cycle de vie d'une partie en reliant les règles du domaine, la persistance et l'état React.
+- **Entrée / Sortie :** `matchId?: string` ; `selectedGame`, `playerIds`, `input`, `position` selon les actions → état courant (`match`, `game`, `totals`, `standings`, `isMatchOver`, `error`, `inProgressMatch`) et actions (`startNewMatch`, `submitRound`, `editRound`, `endMatchManually`).
+- **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après l'ajout d'une manche.
+- **Vérification :** après `submitRound`, `match.rounds.length` augmente, les totaux sont recalculés et la partie est sauvegardée ; le classement s'appuie sur `computeMatchRanking`.
+
+### 7.2 `components/`
+
 Composants UI réutilisables pilotés principalement par leurs `props`.
-* **`GameCard.tsx`** : affiche une carte résumé d'un jeu (nom, fourchette de joueurs, mode de comptage) et déclenche la sélection.
-  * **Contexte :** Le but de ce composant est de présenter un jeu de manière compacte et cliquable dans la bibliothèque.
-  * **Entrée :** `{ game: Game; onSelect: (gameId: string) => void }`.
-  * **Sortie :** Élément JSX cliquable appelant `onSelect(game.id)`.
-  * **Contraintes :** Composant d'affichage uniquement ; aucun appel direct à un repository ou au routeur.
-  * **Condition d'application / Vérification :** Vérifier que le clic déclenche bien `onSelect` avec `game.id` (`console.log('GameCard clicked:', game.id)`).
-  * **Spécifications additionnelles :** Rendre l'élément accessible au clavier (`role="button"`, `tabIndex={0}` ou `<button>`).
 
-* **`RulesModal.tsx`** : affiche les règles et critères d'un jeu dans une modale pendant la partie sans perdre l'état en cours.
-  * **Contexte :** Le but de ce composant est de permettre de consulter les règles en cours de partie sans démonter `MatchPage` ni effacer la saisie en cours.
-  * **Entrée :** `{ game: Game; isOpen: boolean; onClose: () => void }`.
-  * **Sortie :** Rendu JSX de la modale si `isOpen` est vrai, ou `null` sinon.
-  * **Contraintes :** Ne doit pas modifier l'état de la partie (`Match`).
-  * **Condition d'application / Vérification :** Vérifier que l'ouverture et la fermeture ne modifient ni `match` ni les scores (`console.log('RulesModal open:', isOpen, game.id)`).
-  * **Spécifications additionnelles :** Afficher également les critères (`game.criteria`) lorsqu'ils existent.
+| Composant | Rôle | Entrée principale |
+|---|---|---|
+| `GameCard` | carte résumé cliquable | `{ game, onSelect }` |
+| `RulesModal` | règles et critères en modale | `{ game, isOpen, onClose }` |
+| `PlayerSelector` | sélection et création de joueurs | `{ players, selectedIds, min, max, onTogglePlayer, onAddPlayer }` |
+| `RoundInput` | formulaire adapté au mode de comptage | `{ game, players, onSubmit }` |
+| `ScoreTable` | manches, scores par manche, totaux | `{ match, game, players, totals }` |
+| `RankingPodium` | classement final, ex æquo, vainqueurs | `{ standings, players }` |
+| `ResumeMatchBanner` | reprise d'une partie interrompue | `{ match, game, onResume }` |
 
-* **`PlayerSelector.tsx`** : permet de cocher des joueurs existants, d'en créer un nouveau et affiche les contraintes min/max.
-  * **Contexte :** Le but de ce composant est de faciliter la sélection des participants et l'ajout rapide d'un joueur avant de lancer une partie.
-  * **Entrée :** `{ players, selectedIds, min, max, onTogglePlayer, onAddPlayer }`.
-  * **Sortie :** Rendu JSX du sélecteur et du formulaire d'ajout.
-  * **Contraintes :** Déléguer la création effective au callback `onAddPlayer` et la sélection à `onTogglePlayer`.
-  * **Condition d'application / Vérification :** Vérifier l'affichage du compteur de joueurs sélectionnés et des bornes `min`/`max` (`console.log('selected player ids:', selectedIds)`).
-  * **Spécifications additionnelles :** Vider le champ texte après création réussie d'un joueur.
+**`GameCard`**
+- **Contexte :** présenter un jeu de manière compacte et cliquable dans la bibliothèque (nom, fourchette de joueurs, mode de comptage).
+- **Entrée / Sortie :** `{ game: Game; onSelect: (gameId: string) => void }` → élément JSX cliquable appelant `onSelect(game.id)`.
+- **Contraintes :** affichage uniquement ; aucun appel direct à un repository ou au routeur ; accessible au clavier (`role="button"`, `tabIndex={0}` ou `<button>`).
+- **Vérification :** le clic déclenche `onSelect` avec `game.id`.
 
-* **`RoundInput.tsx`** : adapte dynamiquement le formulaire de saisie d'une manche selon `game.scoring_kind` (`points`, `hierarchy`, `criteria` ou `winner`).
-  * **Contexte :** Le but de ce composant est de fournir une interface de saisie adaptée au type de comptage du jeu sans dupliquer l'écran de partie.
-  * **Entrée :** `{ game: Game; players: Player[]; onSubmit: (input: RoundInputType) => void }`.
-  * **Sortie :** Formulaire JSX émettant un objet `RoundInput` typé via `onSubmit`.
-  * **Contraintes :** Produire un payload conforme au `scoring_kind` du jeu ; ne pas effectuer de calcul de classement final dans le composant.
-  * **Condition d'application / Vérification :** Vérifier la forme de l'objet passé à `onSubmit` selon le mode (`console.log('RoundInput submitted:', game.scoring_kind, payload)`).
-  * **Spécifications additionnelles :** S'assurer que les saisies numériques sont converties en `number` (`Number(...)`).
+**`RulesModal`**
+- **Contexte :** consulter les règles en cours de partie sans démonter `MatchPage` ni effacer la saisie en cours.
+- **Entrée / Sortie :** `{ game: Game; isOpen: boolean; onClose: () => void }` → modale si `isOpen`, sinon `null`.
+- **Contraintes :** ne modifie pas l'état de la partie (`Match`) ; affiche aussi `game.criteria` lorsqu'ils existent.
+- **Vérification :** l'ouverture et la fermeture ne modifient ni `match` ni les scores.
 
-* **`ScoreTable.tsx`** : affiche l'historique des manches, les scores par manche et la ligne des totaux par joueur.
-  * **Contexte :** Le but de ce composant est de donner une vision claire de l'évolution des scores manche par manche et des totaux cumulés.
-  * **Entrée :** `{ match: Match; game: Game; players: Player[]; totals: Record<string, number> }`.
-  * **Sortie :** Tableau JSX (`<table>`) listant les manches et les totaux.
-  * **Contraintes :** Utiliser `computeRoundScores` pour afficher les points de chaque manche et `totals` pour la ligne récapitulative.
-  * **Condition d'application / Vérification :** Vérifier que chaque manche de `match.rounds` et chaque joueur de `players` apparaît dans le tableau (`console.log('ScoreTable rows:', match.rounds.length)`).
-  * **Spécifications additionnelles :** Prévoir une interaction de modification de manche si l'édition de manche est activée dans l'interface.
+**`PlayerSelector`**
+- **Contexte :** faciliter la sélection des participants et l'ajout rapide d'un joueur avant de lancer une partie.
+- **Entrée / Sortie :** `{ players, selectedIds, min, max, onTogglePlayer, onAddPlayer }` → sélecteur et formulaire d'ajout.
+- **Contraintes :** déléguer la création à `onAddPlayer` et la sélection à `onTogglePlayer` ; afficher le compteur et les bornes `min`/`max` ; vider le champ après création réussie.
+- **Vérification :** le compteur de sélection et les bornes s'affichent correctement.
 
-* **`RankingPodium.tsx`** : affiche le classement final, les scores, les libellés éventuels et le ou les vainqueurs.
-  * **Contexte :** Le but de ce composant est de restituer lisiblement l'issue d'une partie terminée.
-  * **Entrée :** `{ standings: Standing[]; players: Player[] }`.
-  * **Sortie :** Liste ordonnée JSX présentant rang, nom du joueur, score, libellé éventuel et marqueur de victoire.
-  * **Contraintes :** Respecter l'ordre déjà calculé dans `standings` ; associer l'identifiant joueur au nom lisible avec un repli sûr si le joueur n'est pas trouvé.
-  * **Condition d'application / Vérification :** Vérifier l'affichage du rang 1 et du score associé (`console.log('RankingPodium standings:', standings)`).
-  * **Spécifications additionnelles :** Mettre en évidence les ex æquo (`rank` identique).
+**`RoundInput`**
+- **Contexte :** fournir une interface de saisie adaptée au type de comptage du jeu sans dupliquer l'écran de partie.
+- **Entrée / Sortie :** `{ game: Game; players: Player[]; onSubmit: (input: RoundInput) => void }` → formulaire émettant un `RoundInput` typé.
+- **Contraintes :** produire un payload conforme au `scoring_kind` ; ne pas effectuer de calcul de classement final ; convertir les saisies numériques avec `Number(...)`.
+- **Vérification :** la forme de l'objet passé à `onSubmit` correspond au mode.
 
-* **`ResumeMatchBanner.tsx`** : propose de reprendre une partie en statut `in_progress` détectée dans le stockage.
-  * **Contexte :** Le but de ce composant est de permettre à l'utilisateur de reprendre rapidement une partie interrompue dès l'ouverture de l'application.
-  * **Entrée :** `{ match: Match | null; game: Game | null; onResume: (matchId: string) => void }`.
-  * **Sortie :** Bandeau JSX si `match` et `game` sont présents, ou `null` sinon.
-  * **Contraintes :** Ne s'afficher que s'il existe une partie en cours valide.
-  * **Condition d'application / Vérification :** Vérifier que le clic appelle `onResume(match.id)` (`console.log('ResumeMatchBanner action:', match?.id)`).
-  * **Spécifications additionnelles :** Afficher le nom du jeu et le nombre de manches déjà jouées pour aider l'utilisateur à se repérer.
+**`ScoreTable`**
+- **Contexte :** donner une vision claire de l'évolution des scores manche par manche et des totaux cumulés.
+- **Entrée / Sortie :** `{ match: Match; game: Game; players: Player[]; totals: Record<string, number> }` → tableau JSX.
+- **Contraintes :** utiliser `computeRoundScores` pour les points de chaque manche et `totals` pour la ligne récapitulative.
+- **Vérification :** chaque manche de `match.rounds` et chaque joueur de `players` apparaît dans le tableau.
+- **Spécifications :** prévoir une interaction de modification de manche si l'édition est activée dans l'interface.
 
-#### `pages/`
-Écrans correspondant au parcours utilisateur du MVP :
-* **`LibraryPage.tsx`** : recherche, liste des jeux et bannière de reprise éventuelle.
-  * **Contexte :** Le but de cette page est de constituer l'écran d'accueil permettant de chercher un jeu, en consulter la fiche ou reprendre une partie en cours.
-  * **Entrée :** `{ onOpenGame: (gameId: string) => void; onResumeMatch: (matchId: string) => void }`.
-  * **Sortie :** Page JSX assemblant `ResumeMatchBanner`, champ de recherche et liste de `GameCard`.
-  * **Contraintes :** Limiter la page à l'assemblage des hooks/composants et à la navigation.
-  * **Condition d'application / Vérification :** Vérifier que la saisie dans la recherche filtre la liste et que le clic sur un jeu déclenche `onOpenGame` (`console.log('LibraryPage rendered games:', filteredGames.length)`).
-  * **Spécifications additionnelles :** Afficher un message clair si aucun jeu ne correspond à la recherche.
+**`RankingPodium`**
+- **Contexte :** restituer lisiblement l'issue d'une partie terminée.
+- **Entrée / Sortie :** `{ standings: Standing[]; players: Player[] }` → liste ordonnée présentant rang, nom, score et marqueur de victoire.
+- **Contraintes :** respecter l'ordre déjà calculé dans `standings` ; associer l'identifiant au nom avec un repli sûr si le joueur n'est pas trouvé ; mettre en évidence les ex æquo (`rank` identique).
+- **Vérification :** le rang 1 et son score s'affichent.
 
-* **`GameDetailPage.tsx`** : présentation détaillée des règles d'un jeu et accès à la configuration.
-  * **Contexte :** Le but de cette page est d'informer le joueur sur les règles, le nombre de joueurs et le mode de comptage avant de lancer une partie.
-  * **Entrée :** `{ gameId: string; onBack: () => void; onSetupMatch: (gameId: string) => void }`.
-  * **Sortie :** Page JSX affichant les informations du jeu ou un message de repli si `gameId` est inconnu.
-  * **Contraintes :** Gérer proprement le cas où `game` est `null`.
-  * **Condition d'application / Vérification :** Vérifier l'affichage du titre et des règles du jeu sélectionné (`console.log('GameDetailPage gameId:', gameId, 'found:', Boolean(game))`).
-  * **Spécifications additionnelles :** Formater lisiblement les objets ou tableaux présents dans `game.rules`.
+**`ResumeMatchBanner`**
+- **Contexte :** permettre de reprendre rapidement une partie interrompue dès l'ouverture de l'application.
+- **Entrée / Sortie :** `{ match: Match | null; game: Game | null; onResume: (matchId: string) => void }` → bandeau si `match` et `game` sont présents, sinon `null`.
+- **Contraintes :** ne s'afficher que s'il existe une partie en cours valide ; afficher le nom du jeu et le nombre de manches déjà jouées.
+- **Vérification :** le clic appelle `onResume(match.id)`.
 
-* **`MatchSetupPage.tsx`** : choix/création des participants, vérification des bornes et démarrage de la partie.
-  * **Contexte :** Le but de cette page est de préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu.
-  * **Entrée :** `{ gameId: string; onBack: () => void; onMatchStarted: (matchId: string) => void }`.
-  * **Sortie :** Page JSX contenant `PlayerSelector`, le message d'erreur éventuel et le bouton de démarrage.
-  * **Contraintes :** Utiliser `canStartMatch(game, selectedIds.length)` pour activer/désactiver le démarrage et afficher la raison si invalide.
-  * **Condition d'application / Vérification :** Vérifier que le bouton de démarrage est bloqué hors bornes et qu'un clic valide crée la partie et appelle `onMatchStarted` (`console.log('MatchSetupPage selection:', selectedIds.length, 'valid:', check.valid)`).
-  * **Spécifications additionnelles :** Permettre de sélectionner plusieurs joueurs et d'en créer de nouveaux à la volée.
+### 7.3 `pages/`
 
-* **`MatchPage.tsx`** : déroulement de la partie (tableau des scores, saisie de manche, consultation des règles, fin de partie).
-  * **Contexte :** Le but de cette page est d'offrir l'écran principal de jeu où s'enchaînent la saisie des manches, la mise à jour des scores et l'accès aux règles.
-  * **Entrée :** `{ matchId: string; onFinish: (matchId: string) => void }`.
-  * **Sortie :** Page JSX combinant `ScoreTable`, `RoundInput`, `RulesModal` et les actions de fin de partie.
-  * **Contraintes :** Déléguer la logique d'état et de sauvegarde à `useMatch` ; rediriger vers l'écran de résultat lorsque la partie est terminée.
-  * **Condition d'application / Vérification :** Vérifier qu'une manche validée met à jour `ScoreTable` et déclenche `onFinish` si la partie est terminée (`console.log('MatchPage matchId:', matchId, 'rounds:', match?.rounds.length)`).
-  * **Spécifications additionnelles :** Permettre une fin manuelle anticipée si l'utilisateur souhaite clore la partie.
+Écrans correspondant au parcours utilisateur du MVP.
 
-* **`ResultPage.tsx`** : affichage du classement final et actions de rejeu ou de retour à la bibliothèque.
-  * **Contexte :** Le but de cette page est de présenter le résultat final d'une partie terminée et de proposer une suite de parcours.
-  * **Entrée :** `{ matchId: string; onHome: () => void; onReplay: (gameId: string) => void }`.
-  * **Sortie :** Page JSX affichant `RankingPodium` et les boutons de navigation (`Rejouer`, `Retour à la bibliothèque`).
-  * **Contraintes :** S'appuyer sur `ranking` calculé par le domaine via `useMatch`.
-  * **Condition d'application / Vérification :** Vérifier que le classement final s'affiche pour une partie existante (`console.log('ResultPage ranking count:', ranking.length)`).
-  * **Spécifications additionnelles :** Gérer le cas où `matchId` est introuvable avec un retour sûr vers la bibliothèque.
+| Page | Rôle | Entrée |
+|---|---|---|
+| `LibraryPage` | recherche, liste des jeux, bannière de reprise | `{ onOpenGame, onResumeMatch }` |
+| `GameDetailPage` | fiche et règles du jeu | `{ gameId, onBack, onSetupMatch }` |
+| `MatchSetupPage` | choix des joueurs et démarrage | `{ gameId, onBack, onMatchStarted }` |
+| `MatchPage` | déroulement de la partie | `{ matchId, onFinish }` |
+| `ResultPage` | classement final et navigation | `{ matchId, onHome, onReplay }` |
 
----
+**`LibraryPage`**
+- **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu, consulter sa fiche ou reprendre une partie en cours.
+- **Entrée / Sortie :** `{ onOpenGame, onResumeMatch }` → page assemblant `ResumeMatchBanner`, champ de recherche et liste de `GameCard`.
+- **Contraintes :** limiter la page à l'assemblage des hooks et composants ; afficher un message clair si aucun jeu ne correspond.
+- **Vérification :** la saisie filtre la liste et le clic sur un jeu déclenche `onOpenGame`.
 
-### Racine (`src/`)
+**`GameDetailPage`**
+- **Contexte :** informer le joueur sur les règles, le nombre de joueurs et le mode de comptage avant de lancer une partie.
+- **Entrée / Sortie :** `{ gameId, onBack, onSetupMatch }` → page affichant les informations ou un message de repli si `gameId` est inconnu.
+- **Contraintes :** gérer `game === null` ; formater lisiblement les objets et tableaux de `game.rules`.
+- **Vérification :** le titre et les règles du jeu sélectionné s'affichent.
 
-* **`App.tsx`** : gère l'affichage de l'écran actif selon l'état de navigation (`library`, `detail`, `setup`, `match`, `result`).
-  * **Contexte :** Le but de ce composant racine est d'orchestrer la navigation entre les différentes pages du MVP.
-  * **Entrée :** État local de navigation (`Screen`) et événements émis par les pages.
-  * **Sortie :** Rendu JSX de la page active.
-  * **Contraintes :** Ne pas placer de logique métier de calcul de score ou d'accès direct au stockage dans `App.tsx`.
-  * **Condition d'application / Vérification :** Vérifier que chaque transition (`library` $\rightarrow$ `detail` $\rightarrow$ `setup` $\rightarrow$ `match` $\rightarrow$ `result`) affiche la page attendue (`console.log('active screen:', screen.name)`).
-  * **Spécifications additionnelles :** Conserver la possibilité d'évoluer vers un routeur dédié (ex. `HashRouter`) sans modifier les pages.
+**`MatchSetupPage`**
+- **Contexte :** préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu.
+- **Entrée / Sortie :** `{ gameId, onBack, onMatchStarted }` → page contenant `PlayerSelector`, le message d'erreur éventuel et le bouton de démarrage.
+- **Contraintes :** utiliser `canStartMatch(game, selectedIds.length)` pour activer ou désactiver le démarrage et afficher la raison si invalide ; permettre de créer des joueurs à la volée.
+- **Vérification :** le bouton est bloqué hors bornes et un clic valide crée la partie puis appelle `onMatchStarted`.
 
-* **`container.ts`** *(recommandé)* : instancie `gameRepository`, `matchRepository` et `playerRepository` à un seul endroit pour isoler l'infrastructure du reste de l'application.
-  * **Contexte :** Le but de ce fichier est de centraliser l'instanciation des implémentations concrètes afin que les hooks ne dépendent que des interfaces du domaine.
-  * **Entrée :** Classes d'implémentation de `infrastructure/` et interfaces de `domain/ports/`.
-  * **Sortie :** Instances exportées `gameRepository`, `matchRepository` et `playerRepository`.
-  * **Contraintes :** Point unique d'assemblage des dépendances concrètes ; ne pas contenir de logique métier.
-  * **Condition d'application / Vérification :** Vérifier que les instances exportées implémentent bien les méthodes de leurs ports (`console.log('container repositories initialized:', Boolean(gameRepository && matchRepository && playerRepository))`).
-  * **Spécifications additionnelles :** Facilite le remplacement ou l'ajout d'une source de données (ex. API ou autre stockage) dans les versions ultérieures.
+**`MatchPage`**
+- **Contexte :** offrir l'écran principal de jeu où s'enchaînent la saisie des manches, la mise à jour des scores et l'accès aux règles.
+- **Entrée / Sortie :** `{ matchId, onFinish }` → page combinant `ScoreTable`, `RoundInput`, `RulesModal` et les actions de fin.
+- **Contraintes :** déléguer la logique d'état et de sauvegarde à `useMatch` ; rediriger vers le résultat lorsque la partie est terminée ; permettre une fin manuelle anticipée.
+- **Vérification :** une manche validée met à jour `ScoreTable` et déclenche `onFinish` si la partie est terminée.
+
+**`ResultPage`**
+- **Contexte :** présenter le résultat final d'une partie terminée et proposer une suite de parcours.
+- **Entrée / Sortie :** `{ matchId, onHome, onReplay }` → page affichant `RankingPodium` et les boutons `Rejouer` et `Retour à la bibliothèque`.
+- **Contraintes :** s'appuyer sur le classement calculé par le domaine via `useMatch` ; gérer un `matchId` introuvable avec un retour sûr vers la bibliothèque.
+- **Vérification :** le classement final s'affiche pour une partie existante.
+
+### 7.4 `App.tsx` — Cible V10
+
+- **Contexte :** orchestrer la navigation entre les différentes pages du MVP.
+- **Entrée / Sortie :** état local de navigation (`Screen`) et événements émis par les pages → rendu JSX de la page active.
+- **Comportement :** gère les écrans `library`, `detail`, `setup`, `match`, `result`.
+- **Contraintes :** aucune logique métier de calcul de score ni accès direct au stockage ; conserver la possibilité d'évoluer vers un routeur dédié (ex. `HashRouter`) sans modifier les pages.
+- **Vérification :** chaque transition (`library` → `detail` → `setup` → `match` → `result`) affiche la page attendue.
+
+## 8. Vérifications et stratégie de test
+
+```bash
+npx tsc -b --noEmit
+npx vitest run
+npm run lint
+```
+
+| Couche | Fichiers | Environnement | Ce qui est vérifié |
+|---|---|---|---|
+| Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
+| Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
+| Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
+| Présentation | à venir | jsdom | hooks et parcours |
+
+`setupTests.ts` existe mais n'est pas encore branché dans la configuration de Vitest. Les tests React nécessiteront jsdom ; les tests du domaine et de l'infrastructure doivent rester en Node, sans DOM.
+
+## 9. Limites connues
+
+| Limite | Conséquence | Décision |
+|---|---|---|
+| `localStorage` synchrone, ~5 Mo, mono-onglet | dernier écrivain gagnant, données perdues avec le navigateur | acceptable pour un MVP local |
+| Préfixe `atout:v1:` sans migration | un passage en `v2` repart du repli | migration à écrire le jour venu |
+| Lecture des parties/joueurs peu validée | un JSON valide mais malformé peut passer | garde de forme minimale, à renforcer |
+| Échec d'écriture silencieux pour l'utilisateur | perte possible de la dernière sauvegarde | à signaler lorsque l'interface existera |
+| Présentation vide | aucun parcours utilisateur | V9 et suivantes |
+| Dérive documentaire | le code et les docs divergent | mise à jour à chaque version |
+
+## 10. Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Entité** | objet du domaine, dépourvu de logique, qui décrit une notion métier |
+| **Port** | interface qui exprime ce que le domaine attend de l'extérieur |
+| **Adaptateur** | implémentation concrète d'un port, par exemple un repository `localStorage` |
+| **Repository** | composant chargé de lire et d'écrire une collection d'entités en masquant le stockage |
+| **Hook** | fonction React qui encapsule un état et des actions réutilisables |
+| **Immuabilité** | principe selon lequel on ne modifie pas un objet existant, mais on en construit un nouveau |
+| **Upsert** | opération qui insère un élément s'il est absent et le remplace s'il existe déjà |
+| **Repli (fallback)** | valeur retournée par défaut lorsqu'une lecture échoue |
+| **Garde de type** | fonction qui vérifie à l'exécution la forme d'une valeur inconnue et l'indique au compilateur |
