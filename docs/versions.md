@@ -83,9 +83,9 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** relier React au domaine, sans encore d'écran complet.
 
-- `useGames` (recherche avec `useMemo`), `usePlayers` (anti-doublon sans casse), `useMatch` (`startNewMatch`, `submitRound`, `editRound`, `endMatchManually`, fin automatique via `isGameOver`).
+- `useGames` (recherche avec `useMemo`), `usePlayers` (anti-doublon sans casse, renvoie le joueur existant), `useMatch` (`startNewMatch` avec `plannedRounds`, `submitRound`, `editRound`, `eliminatePlayer`, `endMatchManually`, fin automatique via `isMatchOver` puis `finishMatch`).
 
-**Vérification :** un écran jetable ou des `console.log` montrent que `filteredGames` réagit à la recherche, et qu'après `submitRound` les `totals` sont à jour et la partie est sauvegardée.
+**Vérification :** les tests de hooks montrent que `filteredGames` réagit à la recherche, qu'après `submitRound` les `totals` sont à jour et la partie est sauvegardée, et qu'une partie en cours est reprise via `matchId` ou `findInProgress`.
 
 ---
 
@@ -96,7 +96,7 @@ Atout — Feuille de route de la V1 au MVP
 - `GameCard.tsx`, `LibraryPage.tsx` (recherche + message « aucun résultat »), `GameDetailPage.tsx` (gère `game === null`).
 - `App.tsx` minimal avec les états `library` et `detail`.
 
-**Vérification :** chercher « elephant » trouve « Éléphant », et le clic sur une carte ouvre la fiche.
+**Vérification :** chercher « president » trouve « Président », et le clic sur une carte ouvre la fiche.
 
 ---
 

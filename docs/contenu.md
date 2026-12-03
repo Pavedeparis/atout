@@ -61,21 +61,21 @@ src/
 │       └── matchRules.ts       (+ test)                       Implémenté (V7)
 ├── infrastructure/
 │   ├── data/{games.json, JsonGameRepository.ts} (+ test)      Implémenté (V3)
-│   └── storage/                                               Cible V8
+│   └── storage/                                               Implémenté (V8)
 │       ├── StorageLike.ts
 │       ├── storageClient.ts               (+ test)
 │       ├── LocalStorageMatchRepository.ts (+ test)
 │       └── LocalStoragePlayerRepository.ts (+ test)
 ├── presentation/
-│   ├── hooks/useGames.jsx                                     Placeholder vide (V9)
+│   ├── hooks/{useGames,usePlayers,useMatch}.ts (+ tests)      Implémenté (V9)
 │   ├── components/Button.jsx                                  Placeholder vide (V10)
 │   └── pages/GamePage.tsx                                     Placeholder vide (V10)
-├── container.ts                                               Cible V8
-├── setupTests.ts                                              Présent, non branché (V9)
+├── container.ts                                               Implémenté (V8)
+├── setupTests.ts                                              Branché dans Vitest (V9)
 └── App.tsx                                                    Template Vite (V10)
 ```
 
-Les fichiers `.jsx` vides de `presentation/` sont des résidus de structure : ils seront remplacés par des fichiers `.ts`/`.tsx` réellement implémentés.
+`Button.jsx` et `GamePage.tsx` sont encore des placeholders : ils seront remplacés par des fichiers `.tsx` réellement implémentés en V10.
 
 ## 4. Conventions transverses
 
@@ -475,7 +475,7 @@ getContainer(): Container   // singleton paresseux pour l'application
 
 ## 7. La présentation — Cible V9+
 
-À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Le domaine et l'infrastructure sont en avance sur l'interface.
+À ce stade, les hooks de la V9 sont implémentés (`useGames`, `usePlayers`, `useMatch`). Les composants et les pages restent à écrire (V10+) : `Button.jsx` et `GamePage.tsx` sont encore des placeholders, et `App.tsx` est encore le modèle Vite.
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -497,14 +497,14 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 
 **`usePlayers`**
 - **Contexte :** centraliser la lecture et la création des joueurs locaux.
-- **Entrée / Sortie :** `name: string` lors de `addPlayer` → `{ players, addPlayer }`.
-- **Contraintes :** ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository` ; comparer les noms sans casse ni espaces superflus, grâce à `normalizeText`, pour éviter les doublons évidents.
+- **Entrée / Sortie :** `name: string` lors de `addPlayer` → `{ players, addPlayer }` ; `addPlayer` renvoie le joueur créé, le joueur existant en cas de doublon, ou `null` si le nom est vide.
+- **Contraintes :** ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository` ; comparer les noms sans casse, accents ni espaces superflus, grâce à `normalizeText`, pour éviter les doublons évidents.
 - **Vérification :** un joueur ajouté apparaît dans `players` et est retrouvé au rechargement.
 
 **`useMatch`**
 - **Contexte :** orchestrer le cycle de vie d'une partie en reliant les règles du domaine, la persistance et l'état React.
-- **Entrée / Sortie :** `matchId?: string` ; `selectedGame`, `playerIds`, `input`, `position` selon les actions → état courant (`match`, `game`, `totals`, `standings`, `isMatchOver`, `error`, `inProgressMatch`) et actions (`startNewMatch`, `submitRound`, `editRound`, `endMatchManually`).
-- **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après l'ajout d'une manche.
+- **Entrée / Sortie :** `matchId?: string` ; `gameId`, `playerIds`, `plannedRounds`, `input`, `position`, `playerId` selon les actions → état courant (`match`, `game`, `totals`, `standings`, `matchOver`, `error`, `inProgressMatch`) et actions (`startNewMatch`, `submitRound`, `editRound`, `eliminatePlayer`, `endMatchManually`).
+- **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après une manche ou une élimination. Sans `matchId`, reprendre la partie en cours la plus récente ; plusieurs parties en cours peuvent coexister.
 - **Vérification :** après `submitRound`, `match.rounds.length` augmente, les totaux sont recalculés et la partie est sauvegardée ; le classement s'appuie sur `computeMatchRanking`.
 
 ### 7.2 `components/`
@@ -627,9 +627,9 @@ npm run lint
 | Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
 | Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
 | Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
-| Présentation | à venir | jsdom | hooks et parcours |
+| Présentation | hooks V9 | jsdom | hooks et parcours |
 
-`setupTests.ts` existe mais n'est pas encore branché dans la configuration de Vitest. Les tests React nécessiteront jsdom ; les tests du domaine et de l'infrastructure doivent rester en Node, sans DOM.
+`setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
 
 ## 9. Limites connues
 
