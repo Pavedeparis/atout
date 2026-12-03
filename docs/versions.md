@@ -69,13 +69,15 @@ Atout — Feuille de route de la V1 au MVP
 
 ## V8 — Persistance (`infrastructure/storage` + `container.ts`)
 
-**Objectif :** que les données survivent au rechargement.
+**Objectif :** que les données survivent au rechargement, sans que le domaine connaisse `localStorage`.
 
-- `storageClient.ts` : préfixe `atout:v1:`, `try/catch` sur `JSON.parse` et sur le stockage, repli sur `fallback`.
-- `LocalStoragePlayerRepository.ts` et `LocalStorageMatchRepository.ts` (mise à jour sur place si l'`id` existe, aucun calcul de score).
-- `container.ts` qui instancie `gameRepository`, `matchRepository` et `playerRepository`.
+- `StorageLike.ts` : interface minimale `getItem`/`setItem`, injectée dans les repositories ; `resolveStorage()` bascule sur un stockage mémoire si `localStorage` est indisponible.
+- `storageClient.ts` : préfixe `atout:v1:`, fabrique `createStorageClient(store)` exposant `readJson(key, fallback, guard?)` et `writeJson(key, value) → boolean`, avec `try/catch` sur l'accès et sur `JSON.parse`, repli sur `fallback`.
+- `LocalStoragePlayerRepository.ts` et `LocalStorageMatchRepository.ts` : upsert par `id` (mise à jour sur place, ordre conservé), garde de forme minimale, filtrage des entrées invalides, aucun calcul de score, aucun import de `domain/rules`.
+- `findInProgress()` : uniquement `in_progress`, la plus récente par `updated_at`, départage par `id`.
+- `container.ts` : `createContainer(store?)` pour les tests + `getContainer()` paresseux pour l'application, instanciant `gameRepository`, `matchRepository` et `playerRepository` autour du même stockage.
 
-**Vérification :** une clé corrompue renvoie le `fallback` sans exception, et `save` puis `findById` fonctionne.
+**Vérification :** une clé corrompue renvoie le `fallback` sans exception, un `setItem` qui échoue ne casse rien, `save` puis `findById` fonctionne, deux `save` de même `id` ne créent pas de doublon, et `findInProgress()` est déterministe.
 
 ## V9 — Hooks (`presentation/hooks`)
 
