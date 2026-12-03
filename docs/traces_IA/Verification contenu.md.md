@@ -190,7 +190,7 @@ src/
 ├── presentation/
 │   ├── hooks/useGames.jsx                                    ⏳ placeholder vide (V9)
 │   ├── components/Button.jsx                                 ⏳ placeholder vide (V10)
-│   └── pages/GamePage.tsx                                    ⏳ placeholder vide (V10)
+│   └── pages/GamesPage.tsx                                    ⏳ placeholder vide (V10)
 ├── container.ts                                              🚧 V8
 ├── setupTests.ts                                             ✅ présent, à brancher (V9)
 └── App.tsx                                                   ✅ template Vite
@@ -325,11 +325,11 @@ Point unique d'assemblage : `JsonGameRepository` + les deux repositories `localS
 
 ## 9. `presentation/` — cible V9+
 
-**Aucun écran n'est implémenté.** Les fichiers `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont des placeholders vides à remplacer.
+**Aucun écran n'est implémenté.** Les fichiers `useGames.jsx`, `Button.jsx` et `GamesPage.tsx` sont des placeholders vides à remplacer.
 
 * Hooks : `useGames` (filtrage via `filterGames`), `usePlayers` (anti-doublon via `normalizeText`), `useMatch` (transitions du domaine, `isMatchOver`, sauvegarde à chaque évolution).
 * Composants : `GameCard`, `RulesModal`, `PlayerSelector`, `RoundInput`, `ScoreTable`, `RankingPodium`, `ResumeMatchBanner`.
-* Pages : `LibraryPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage`.
+* Pages : `GamesPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage`.
 
 Toute la logique reste dans `domain/rules` ; les composants ne font que présenter et déléguer.
 
@@ -654,7 +654,7 @@ La fabrique est ce qui rend les tests propres : on peut lui passer un faux stock
 
 ## 9. La présentation
 
-À ce stade, la présentation n'est pas implémentée. Les fichiers `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont des placeholders vides, et `App.tsx` est encore le modèle fourni par Vite. Il faut le dire clairement pour éviter toute confusion : le domaine et l'infrastructure sont en avance sur l'interface.
+À ce stade, la présentation n'est pas implémentée. Les fichiers `useGames.jsx`, `Button.jsx` et `GamesPage.tsx` sont des placeholders vides, et `App.tsx` est encore le modèle fourni par Vite. Il faut le dire clairement pour éviter toute confusion : le domaine et l'infrastructure sont en avance sur l'interface.
 
 La cible est la suivante. Les hooks font le lien entre React et le domaine. `useGames` expose le catalogue et le filtrage, en déléguant à `filterGames`. `usePlayers` gère la liste des joueurs et l'ajout, en évitant les doublons grâce à `normalizeText`. `useMatch` orchestre le cycle de vie : démarrer une partie, soumettre une manche, corriger une manche, terminer manuellement, et détecter automatiquement la fin via `isMatchOver` avant de clôturer avec `finishMatch`.
 
@@ -778,7 +778,7 @@ src/
 ├── presentation/
 │   ├── hooks/useGames.jsx                                     Placeholder vide (V9)
 │   ├── components/Button.jsx                                  Placeholder vide (V10)
-│   └── pages/GamePage.tsx                                     Placeholder vide (V10)
+│   └── pages/GamesPage.tsx                                     Placeholder vide (V10)
 ├── container.ts                                               Cible V8
 ├── setupTests.ts                                              Présent, non branché (V9)
 └── App.tsx                                                    Template Vite
@@ -1007,14 +1007,14 @@ getContainer(): Container   // singleton paresseux pour l'application
 
 ## 10. La présentation
 
-À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Il faut le dire clairement pour éviter toute confusion : le domaine et l'infrastructure sont en avance sur l'interface.
+À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamesPage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Il faut le dire clairement pour éviter toute confusion : le domaine et l'infrastructure sont en avance sur l'interface.
 
 | Élément | Rôle | Délègue à |
 |---|---|---|
 | `useGames` | catalogue et recherche | `filterGames` |
 | `usePlayers` | liste et ajout de joueurs | `normalizeText`, `PlayerRepository` |
 | `useMatch` | cycle de vie de la partie | `createMatch`, `addRound`, `updateRound`, `finishMatch`, `isMatchOver`, `computeMatchRanking` |
-| `LibraryPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage` | écrans | hooks uniquement |
+| `GamesPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage` | écrans | hooks uniquement |
 
 Les composants et les pages ne doivent contenir aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -1132,7 +1132,7 @@ src/
 ├── presentation/
 │   ├── hooks/useGames.jsx                                     Placeholder vide (V9)
 │   ├── components/Button.jsx                                  Placeholder vide (V10)
-│   └── pages/GamePage.tsx                                     Placeholder vide (V10)
+│   └── pages/GamesPage.tsx                                     Placeholder vide (V10)
 ├── container.ts                                               Cible V8
 ├── setupTests.ts                                              Présent, non branché (V9)
 └── App.tsx                                                    Template Vite (V10)
@@ -1483,7 +1483,7 @@ getContainer(): Container   // singleton paresseux pour l'application
 
 ## 7. La présentation — Cible V9+
 
-À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamePage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Le domaine et l'infrastructure sont en avance sur l'interface.
+À ce stade, la présentation n'est pas implémentée : `useGames.jsx`, `Button.jsx` et `GamesPage.tsx` sont vides, et `App.tsx` est encore le modèle Vite. Le domaine et l'infrastructure sont en avance sur l'interface.
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -1531,13 +1531,13 @@ Le principe est constant : les composants et les pages ne contiennent aucune rè
 
 | Page | Rôle | Entrée |
 |---|---|---|
-| `LibraryPage` | recherche, liste des jeux, bannière de reprise | `{ onOpenGame, onResumeMatch }` |
+| `GamesPage` | recherche, liste des jeux, bannière de reprise | `{ onOpenGame, onResumeMatch }` |
 | `GameDetailPage` | fiche et règles du jeu | `{ gameId, onBack, onSetupMatch }` |
 | `MatchSetupPage` | choix des joueurs et démarrage | `{ gameId, onBack, onMatchStarted }` |
 | `MatchPage` | déroulement de la partie | `{ matchId, onFinish }` |
 | `ResultPage` | classement final et navigation | `{ matchId, onHome, onReplay }` |
 
-- **`LibraryPage`** : message clair si aucun jeu ne correspond.
+- **`GamesPage`** : message clair si aucun jeu ne correspond.
 - **`GameDetailPage`** : gère `game === null` et formate les règles descriptives.
 - **`MatchSetupPage`** : utilise `canStartMatch` et affiche la raison du refus.
 - **`MatchPage`** : délègue tout à `useMatch` ; permet la fin manuelle.

@@ -35,7 +35,7 @@ type Screen =
 - pas d'URL : un rechargement sur la fiche ramène à la bibliothèque ;
 - pas de bouton « précédent » du navigateur ;
 - pas de lien profond ni de partage d'écran ;
-- la recherche de la bibliothèque est perdue au retour, puisque `LibraryPage` est démontée.
+- la recherche de la bibliothèque est perdue au retour, puisque `GamesPage` est démontée.
 
 Ces limites sont acceptées pour la V10. Un routeur pourra être introduit lorsque des URL seront réellement nécessaires, sans modifier les contrats des pages.
 

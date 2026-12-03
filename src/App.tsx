@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './App.css';
-import { LibraryPage } from './presentation/pages/LibraryPage';
+import { GamesPage } from './presentation/pages/GamesPage';
 import { GameDetailPage } from './presentation/pages/GameDetailPage';
 
 /**
@@ -21,7 +21,7 @@ function App() {
   return (
     <div className="app-shell">
       {screen.name === 'library' ? (
-        <LibraryPage
+        <GamesPage
           onOpenGame={(gameId) => setScreen({ name: 'detail', gameId })}
         />
       ) : (

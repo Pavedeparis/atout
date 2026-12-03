@@ -10,11 +10,13 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest",
-    "test:run":"vitest run"
+    "test:run": "vitest run"
   },
   "dependencies": {
+    "@types/react": "~19.3.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "typescript": "~6.0.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",

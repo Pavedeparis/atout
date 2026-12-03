@@ -2,7 +2,7 @@ import { useGames } from '../hooks/useGames';
 import { GameCard } from '../components/GameCard';
 import { formatGameCount } from '../gameLabels';
 
-export interface LibraryPageProps {
+export interface GamesPageProps {
   onOpenGame: (gameId: string) => void;
 }
 
@@ -10,7 +10,7 @@ export interface LibraryPageProps {
  * Bibliothèque de jeux : recherche textuelle, filtre par nombre de joueurs
  * et ouverture d'une fiche. Le filtrage est entièrement délégué au hook.
  */
-export function LibraryPage({ onOpenGame }: LibraryPageProps) {
+export function GamesPage({ onOpenGame }: GamesPageProps) {
   const {
     games,
     searchQuery,

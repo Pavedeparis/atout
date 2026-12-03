@@ -123,7 +123,7 @@ C’est la zone la plus problématique.
 ## 1.5 Présentation et intégration
 
 - **`App.tsx` est encore le template Vite** : compteur, logos React/Vite, liens externes. Aucun écran de jeu, aucun repository, aucune règle métier.
-- **`src/presentation/pages/GamePage.tsx`, `hooks/useGames.jsx`, `components/Button.jsx`** contiennent seulement `""` (2 octets). Ce ne sont pas des composants ; ils n’exportent rien.
+- **`src/presentation/pages/GamesPage.tsx`, `hooks/useGames.jsx`, `components/Button.jsx`** contiennent seulement `""` (2 octets). Ce ne sont pas des composants ; ils n’exportent rien.
 - **`useGames.jsx`/`Button.jsx` sont en `.jsx`** alors que `tsconfig.app.json` n’active pas `allowJs` : ils ne sont pas typecheckés.
 - **Aucun `container.ts`**, aucun câblage des dépendances, aucune navigation `library/detail/setup/match/result` contrairement à `docs/contenu.md`.
 - **`index.html:2`** est en `lang="en"` alors que l’application est en français.
@@ -232,7 +232,7 @@ C’est la zone la plus problématique.
 1. Implémenter `storageClient` avec préfixe `atout:v1:`, `try/catch` et fallback.
 2. Implémenter `LocalStorageMatchRepository` et `LocalStoragePlayerRepository`.
 3. Créer `container.ts` comme composition root.
-4. Brancher `App.tsx` sur les pages réelles (`LibraryPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage`).
+4. Brancher `App.tsx` sur les pages réelles (`GamesPage`, `GameDetailPage`, `MatchSetupPage`, `MatchPage`, `ResultPage`).
 5. Ajouter les hooks `useGames`, `usePlayers`, `useMatch`.
 6. Ajouter des tests d’intégration et de composants.
 7. Mettre à jour `README.md`, `docs/contenu.md`, `docs/adr/ADR03.md`, `docs/versions.md`.

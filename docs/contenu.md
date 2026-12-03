@@ -72,15 +72,15 @@ src/
 │   │   ├── GameCard.tsx (+ test)                              Implémenté (V10)
 │   │   └── Button.jsx                                         Placeholder vide (conservé)
 │   └── pages/
-│       ├── LibraryPage.tsx (+ test)                           Implémenté (V10)
+│       ├── GamesPage.tsx (+ test)                           Implémenté (V10)
 │       ├── GameDetailPage.tsx (+ test)                        Implémenté (V10)
-│       └── GamePage.tsx                                       Placeholder vide (conservé)
+│       └── GamesPage.tsx                                       Placeholder vide (conservé)
 ├── container.ts                                               Implémenté (V8)
 ├── setupTests.ts                                              Branché dans Vitest (V9)
 ├── App.tsx (+ test)                                           Implémenté (V10)
 ```
 
-`Button.jsx` et `GamePage.tsx` restent des placeholders vides, conservés volontairement et inutilisés. La fiche jeu est portée par `GameDetailPage.tsx`.
+`Button.jsx` et `GamesPage.tsx` restent des placeholders vides, conservés volontairement et inutilisés. La fiche jeu est portée par `GameDetailPage.tsx`.
 
 ## 4. Conventions transverses
 
@@ -480,7 +480,7 @@ getContainer(): Container   // singleton paresseux pour l'application
 
 ## 7. La présentation — V9 et V10
 
-Les hooks de la V9 et la première tranche verticale de la V10 sont implémentés (`GameCard`, `LibraryPage`, `GameDetailPage`, `App`). `Button.jsx` et `GamePage.tsx` restent des placeholders vides, conservés mais inutilisés. Les autres pages et composants du parcours restent à écrire (V11+).
+Les hooks de la V9 et la première tranche verticale de la V10 sont implémentés (`GameCard`, `GamesPage`, `GameDetailPage`, `App`). `Button.jsx` et `GamesPage.tsx` restent des placeholders vides, conservés mais inutilisés. Les autres pages et composants du parcours restent à écrire (V11+).
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -575,13 +575,13 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 | Page | Rôle | Entrée |
 |---|---|---|
-| `LibraryPage` | recherche, filtre par joueurs, liste des jeux | `{ onOpenGame }` |
+| `GamesPage` | recherche, filtre par joueurs, liste des jeux | `{ onOpenGame }` |
 | `GameDetailPage` | fiche, critères et règles du jeu | `{ gameId, onBack }` |
 | `MatchSetupPage` | choix des joueurs et démarrage | `{ gameId, onBack, onMatchStarted }` |
 | `MatchPage` | déroulement de la partie | `{ matchId, onFinish }` |
 | `ResultPage` | classement final et navigation | `{ matchId, onHome, onReplay }` |
 
-**`LibraryPage`**
+**`GamesPage`**
 - **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu et de consulter sa fiche.
 - **Entrée / Sortie :** `{ onOpenGame }` → page assemblant le champ de recherche, le sélecteur de nombre de joueurs (US03), le message de résultat et la liste de `GameCard`.
 - **Contraintes :** limiter la page à l'assemblage des hooks et composants ; déléguer le filtrage à `useGames` ; afficher un message clair si aucun jeu ne correspond ; dériver les options du sélecteur du catalogue (`players_max`).
@@ -633,7 +633,7 @@ npm run lint
 | Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
 | Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
 | Présentation | hooks V9 (`*.test.ts`) | jsdom | hooks et parcours |
-| Présentation | `GameCard`, `LibraryPage`, `GameDetailPage`, `App` (`*.test.tsx`) | jsdom | rendu, recherche, filtre joueurs (US03), navigation V10 |
+| Présentation | `GameCard`, `GamesPage`, `GameDetailPage`, `App` (`*.test.tsx`) | jsdom | rendu, recherche, filtre joueurs (US03), navigation V10 |
 
 `setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
 
