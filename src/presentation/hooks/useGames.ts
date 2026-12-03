@@ -12,6 +12,8 @@ export interface UseGamesResult {
   games: Game[];
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  playerCount: number | null;
+  setPlayerCount: (playerCount: number | null) => void;
   filteredGames: Game[];
   getGameById: (id: string) => Game | null;
 }
@@ -28,10 +30,19 @@ export function useGames(options: UseGamesOptions = {}): UseGamesResult {
 
   const [games] = useState<Game[]>(() => gameRepository.findAll());
   const [searchQuery, setSearchQuery] = useState('');
+  const [playerCount, setPlayerCountState] = useState<number | null>(null);
+
+  const setPlayerCount = useCallback((count: number | null) => {
+    setPlayerCountState(
+      typeof count === 'number' && Number.isInteger(count) && count > 0
+        ? count
+        : null,
+    );
+  }, []);
 
   const filteredGames = useMemo(
-    () => filterGames(games, searchQuery),
-    [games, searchQuery],
+    () => filterGames(games, searchQuery, playerCount),
+    [games, searchQuery, playerCount],
   );
 
   const getGameById = useCallback(
@@ -43,6 +54,8 @@ export function useGames(options: UseGamesOptions = {}): UseGamesResult {
     games,
     searchQuery,
     setSearchQuery,
+    playerCount,
+    setPlayerCount,
     filteredGames,
     getGameById,
   };

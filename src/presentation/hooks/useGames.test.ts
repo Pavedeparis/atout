@@ -43,6 +43,56 @@ describe('useGames', () => {
     expect(result.current.filteredGames).toEqual([]);
   });
 
+  it('filtre selon le nombre de joueurs', () => {
+    const { result } = renderHook(() => useGames({ gameRepository }));
+
+    act(() => {
+      result.current.setPlayerCount(7);
+    });
+
+    expect(result.current.filteredGames.map((game) => game.id)).toEqual([
+      'papayoo',
+      'bataille-corse',
+    ]);
+
+    act(() => {
+      result.current.setPlayerCount(2);
+    });
+
+    expect(result.current.filteredGames.map((game) => game.id)).toEqual([
+      'scopa',
+      'bataille-corse',
+    ]);
+
+    act(() => {
+      result.current.setPlayerCount(null);
+    });
+
+    expect(result.current.filteredGames).toHaveLength(4);
+  });
+
+  it('combine la recherche et le filtre par nombre de joueurs', () => {
+    const { result } = renderHook(() => useGames({ gameRepository }));
+
+    act(() => {
+      result.current.setSearchQuery('president');
+      result.current.setPlayerCount(7);
+    });
+
+    expect(result.current.filteredGames).toEqual([]);
+  });
+
+  it('ignore un nombre de joueurs invalide', () => {
+    const { result } = renderHook(() => useGames({ gameRepository }));
+
+    act(() => {
+      result.current.setPlayerCount(0);
+    });
+
+    expect(result.current.playerCount).toBeNull();
+    expect(result.current.filteredGames).toHaveLength(4);
+  });
+
   it('retrouve un jeu par identifiant', () => {
     const { result } = renderHook(() => useGames({ gameRepository }));
 

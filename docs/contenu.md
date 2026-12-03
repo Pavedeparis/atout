@@ -4,9 +4,8 @@ Ce document décrit l'état réel du projet, et non l'état souhaité. Il se lit
 
 | État | Signification |
 |---|---|
-| **Implémenté** | écrit, testé, commité (V1–V7) |
-| **Cible V8** | version courante, à écrire |
-| **À venir** | V9 et au-delà |
+| **Implémenté** | écrit et testé (V1–V10 ; V1–V9 commités) |
+| **À venir** | V11 et au-delà |
 
 ## Sommaire
 
@@ -37,7 +36,7 @@ Le projet suit une architecture en couches avec TypeScript, inspirée de l'archi
 * **`infrastructure/`** : accès aux données statiques (`games.json`) et persistance concrète (`localStorage`).
 * **`presentation/`** : état côté interface (`hooks/`), composants réutilisables (`components/`) et écrans (`pages/`).
 * **`container.ts`** : point unique d'assemblage des dépendances concrètes.
-* **`App.tsx`** : navigation entre les écrans (encore le template Vite, cible V10).
+* **`App.tsx`** : navigation locale entre les écrans (V10 : `library` et `detail`).
 
 ```text
 presentation ──▶ domain ◀── infrastructure
@@ -68,14 +67,20 @@ src/
 │       └── LocalStoragePlayerRepository.ts (+ test)
 ├── presentation/
 │   ├── hooks/{useGames,usePlayers,useMatch}.ts (+ tests)      Implémenté (V9)
-│   ├── components/Button.jsx                                  Placeholder vide (V10)
-│   └── pages/GamePage.tsx                                     Placeholder vide (V10)
+│   ├── gameLabels.ts                                          Implémenté (V10)
+│   ├── components/
+│   │   ├── GameCard.tsx (+ test)                              Implémenté (V10)
+│   │   └── Button.jsx                                         Placeholder vide (conservé)
+│   └── pages/
+│       ├── LibraryPage.tsx (+ test)                           Implémenté (V10)
+│       ├── GameDetailPage.tsx (+ test)                        Implémenté (V10)
+│       └── GamePage.tsx                                       Placeholder vide (conservé)
 ├── container.ts                                               Implémenté (V8)
 ├── setupTests.ts                                              Branché dans Vitest (V9)
-└── App.tsx                                                    Template Vite (V10)
+├── App.tsx (+ test)                                           Implémenté (V10)
 ```
 
-`Button.jsx` et `GamePage.tsx` sont encore des placeholders : ils seront remplacés par des fichiers `.tsx` réellement implémentés en V10.
+`Button.jsx` et `GamePage.tsx` restent des placeholders vides, conservés volontairement et inutilisés. La fiche jeu est portée par `GameDetailPage.tsx`.
 
 ## 4. Conventions transverses
 
@@ -207,7 +212,7 @@ Les règles sont pures : le résultat ne dépend que des arguments, et la foncti
 
 ```ts
 normalizeText(value: string): string
-filterGames(games: readonly Game[], query: string): Game[]
+filterGames(games: readonly Game[], query: string, playerCount?: number | null): Game[]
 canStartMatch(game: Game, playerCount: number): { valid: boolean; reason?: string }
 getExpectedRoundsCount(game: Game, playerCount: number): number | null
 ```
@@ -219,10 +224,10 @@ getExpectedRoundsCount(game: Game, playerCount: number): number | null
 - **Vérification :** `normalizeText('Éléphant')` → `'elephant'`.
 
 **`filterGames`**
-- **Contexte :** permettre à l'utilisateur de retrouver rapidement un jeu dans la bibliothèque.
-- **Entrée / Sortie :** `games: readonly Game[]`, `query: string` → `Game[]` des jeux correspondants, ou la liste complète si `query` est vide.
-- **Contraintes :** ne mute pas le tableau d'origine ; recherche sur le nom **et** l'identifiant ; gère les espaces superflus.
-- **Vérification :** requête vide → liste complète ; requête accentuée → mêmes résultats que sans accent ; le résultat est un tableau de `Game`.
+- **Contexte :** permettre à l'utilisateur de retrouver rapidement un jeu dans la bibliothèque, éventuellement pour un nombre de joueurs donné (US03).
+- **Entrée / Sortie :** `games: readonly Game[]`, `query: string`, `playerCount?: number | null` → `Game[]` des jeux correspondants, ou la liste complète si `query` est vide et `playerCount` est absent.
+- **Contraintes :** ne mute pas le tableau d'origine ; recherche sur le nom **et** l'identifiant ; gère les espaces superflus ; bornes de joueurs inclusives (`players_min` à `players_max`) ; un `playerCount` nul, négatif ou non entier est ignoré.
+- **Vérification :** requête vide → liste complète ; requête accentuée → mêmes résultats que sans accent ; 7 joueurs → seuls les jeux dont la plage contient 7 ; recherche et filtre se combinent ; le résultat est un tableau de `Game`.
 
 **`canStartMatch`**
 - **Contexte :** empêcher le démarrage d'une partie si le nombre de participants est incompatible avec les bornes du jeu.
@@ -409,7 +414,7 @@ Adaptateur qui transforme `games.json` en objets `Game`. Il ne se contente pas d
 - **Vérification :** `findAll()` renvoie 4 jeux ; `findById('inexistant')` → `null` ; un catalogue invalide lève une erreur explicite.
 - **Spécifications :** `resolveJsonModule` est activé dans la configuration TypeScript pour l'import JSON statique.
 
-### 6.2 `infrastructure/storage/` — Cible V8
+### 6.2 `infrastructure/storage/` — Implémenté (V8)
 
 Le principe est simple : rendre les données durables sans que le domaine sache où elles vivent. Les repositories de stockage sont de simples adaptateurs de sérialisation. Ils lisent et écrivent ; ils ne calculent aucun score, ne connaissent aucun jeu et n'importent aucune règle.
 
@@ -473,9 +478,9 @@ getContainer(): Container   // singleton paresseux pour l'application
 - **Vérification :** les trois repositories sont instanciés et partagent le même stockage ; `gameRepository.findAll()` renvoie 4 jeux ; un faux stockage suffit à construire un conteneur complet.
 - **Spécifications :** faciliter le remplacement ou l'ajout d'une source de données (API ou autre stockage) dans les versions ultérieures.
 
-## 7. La présentation — Cible V9+
+## 7. La présentation — V9 et V10
 
-À ce stade, les hooks de la V9 sont implémentés (`useGames`, `usePlayers`, `useMatch`). Les composants et les pages restent à écrire (V10+) : `Button.jsx` et `GamePage.tsx` sont encore des placeholders, et `App.tsx` est encore le modèle Vite.
+Les hooks de la V9 et la première tranche verticale de la V10 sont implémentés (`GameCard`, `LibraryPage`, `GameDetailPage`, `App`). `Button.jsx` et `GamePage.tsx` restent des placeholders vides, conservés mais inutilisés. Les autres pages et composants du parcours restent à écrire (V11+).
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -485,15 +490,15 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 
 | Hook | Rôle |
 |---|---|
-| `useGames` | catalogue, requête de recherche, jeux filtrés, jeu par identifiant |
+| `useGames` | catalogue, requête de recherche, filtre par nombre de joueurs, jeux filtrés, jeu par identifiant |
 | `usePlayers` | liste des joueurs, ajout avec anti-doublon |
 | `useMatch` | cycle de vie de la partie, totaux, classement, fin automatique |
 
 **`useGames`**
 - **Contexte :** fournir aux pages de catalogue et de détail l'accès aux jeux et au filtrage réactif.
-- **Entrée / Sortie :** aucun argument requis (utilise `gameRepository` et `filterGames`) → `{ games, searchQuery, setSearchQuery, filteredGames, getGameById }`.
-- **Contraintes :** déléguer le filtrage à `filterGames` (`domain/rules/gameRules.ts`) ; éviter de dupliquer la logique de recherche dans le composant ; mémoriser avec `useMemo`.
-- **Vérification :** `filteredGames` se met à jour lorsque `setSearchQuery` est appelé.
+- **Entrée / Sortie :** aucun argument requis (utilise `gameRepository` et `filterGames`) → `{ games, searchQuery, setSearchQuery, playerCount, setPlayerCount, filteredGames, getGameById }`.
+- **Contraintes :** déléguer le filtrage à `filterGames` (`domain/rules/gameRules.ts`) ; normaliser un `playerCount` invalide en `null` ; éviter de dupliquer la logique de recherche dans le composant ; mémoriser avec `useMemo`.
+- **Vérification :** `filteredGames` se met à jour lorsque `setSearchQuery` ou `setPlayerCount` est appelé ; un nombre de joueurs invalide est ignoré.
 
 **`usePlayers`**
 - **Contexte :** centraliser la lecture et la création des joueurs locaux.
@@ -524,8 +529,8 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 **`GameCard`**
 - **Contexte :** présenter un jeu de manière compacte et cliquable dans la bibliothèque (nom, fourchette de joueurs, mode de comptage).
 - **Entrée / Sortie :** `{ game: Game; onSelect: (gameId: string) => void }` → élément JSX cliquable appelant `onSelect(game.id)`.
-- **Contraintes :** affichage uniquement ; aucun appel direct à un repository ou au routeur ; accessible au clavier (`role="button"`, `tabIndex={0}` ou `<button>`).
-- **Vérification :** le clic déclenche `onSelect` avec `game.id`.
+- **Contraintes :** affichage uniquement ; aucun appel direct à un repository ou au routeur ; vrai `<button type="button">` contenant des `<span>` (pas de titre dans un bouton) pour un focus et une activation clavier natifs ; libellés issus de `gameLabels.ts`.
+- **Vérification :** le clic et l'activation clavier déclenchent `onSelect` avec `game.id`.
 
 **`RulesModal`**
 - **Contexte :** consulter les règles en cours de partie sans démonter `MatchPage` ni effacer la saisie en cours.
@@ -570,23 +575,23 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 | Page | Rôle | Entrée |
 |---|---|---|
-| `LibraryPage` | recherche, liste des jeux, bannière de reprise | `{ onOpenGame, onResumeMatch }` |
-| `GameDetailPage` | fiche et règles du jeu | `{ gameId, onBack, onSetupMatch }` |
+| `LibraryPage` | recherche, filtre par joueurs, liste des jeux | `{ onOpenGame }` |
+| `GameDetailPage` | fiche, critères et règles du jeu | `{ gameId, onBack }` |
 | `MatchSetupPage` | choix des joueurs et démarrage | `{ gameId, onBack, onMatchStarted }` |
 | `MatchPage` | déroulement de la partie | `{ matchId, onFinish }` |
 | `ResultPage` | classement final et navigation | `{ matchId, onHome, onReplay }` |
 
 **`LibraryPage`**
-- **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu, consulter sa fiche ou reprendre une partie en cours.
-- **Entrée / Sortie :** `{ onOpenGame, onResumeMatch }` → page assemblant `ResumeMatchBanner`, champ de recherche et liste de `GameCard`.
-- **Contraintes :** limiter la page à l'assemblage des hooks et composants ; afficher un message clair si aucun jeu ne correspond.
-- **Vérification :** la saisie filtre la liste et le clic sur un jeu déclenche `onOpenGame`.
+- **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu et de consulter sa fiche.
+- **Entrée / Sortie :** `{ onOpenGame }` → page assemblant le champ de recherche, le sélecteur de nombre de joueurs (US03), le message de résultat et la liste de `GameCard`.
+- **Contraintes :** limiter la page à l'assemblage des hooks et composants ; déléguer le filtrage à `useGames` ; afficher un message clair si aucun jeu ne correspond ; dériver les options du sélecteur du catalogue (`players_max`).
+- **Vérification :** la saisie et le nombre de joueurs filtrent la liste, et le clic sur un jeu déclenche `onOpenGame`.
 
 **`GameDetailPage`**
-- **Contexte :** informer le joueur sur les règles, le nombre de joueurs et le mode de comptage avant de lancer une partie.
-- **Entrée / Sortie :** `{ gameId, onBack, onSetupMatch }` → page affichant les informations ou un message de repli si `gameId` est inconnu.
-- **Contraintes :** gérer `game === null` ; formater lisiblement les objets et tableaux de `game.rules`.
-- **Vérification :** le titre et les règles du jeu sélectionné s'affichent.
+- **Contexte :** informer le joueur sur les règles, le nombre de joueurs et le mode de comptage.
+- **Entrée / Sortie :** `{ gameId, onBack }` → page affichant les informations ou un message de repli si `gameId` est inconnu.
+- **Contraintes :** résoudre le jeu via `useGames().getGameById`, jamais via un repository ; gérer `game === null` ; formater lisiblement `round_limit` et les objets ou tableaux de `game.rules` sans `dangerouslySetInnerHTML`.
+- **Vérification :** le titre, les métadonnées, les critères et les règles du jeu sélectionné s'affichent ; un identifiant inconnu affiche « Jeu introuvable » et permet le retour.
 
 **`MatchSetupPage`**
 - **Contexte :** préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu.
@@ -606,13 +611,13 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 - **Contraintes :** s'appuyer sur le classement calculé par le domaine via `useMatch` ; gérer un `matchId` introuvable avec un retour sûr vers la bibliothèque.
 - **Vérification :** le classement final s'affiche pour une partie existante.
 
-### 7.4 `App.tsx` — Cible V10
+### 7.4 `App.tsx` — Implémenté (V10)
 
 - **Contexte :** orchestrer la navigation entre les différentes pages du MVP.
 - **Entrée / Sortie :** état local de navigation (`Screen`) et événements émis par les pages → rendu JSX de la page active.
-- **Comportement :** gère les écrans `library`, `detail`, `setup`, `match`, `result`.
-- **Contraintes :** aucune logique métier de calcul de score ni accès direct au stockage ; conserver la possibilité d'évoluer vers un routeur dédié (ex. `HashRouter`) sans modifier les pages.
-- **Vérification :** chaque transition (`library` → `detail` → `setup` → `match` → `result`) affiche la page attendue.
+- **Comportement :** union discriminée `{ name: 'library' } | { name: 'detail'; gameId: string }` ; la fiche ne stocke que `gameId`. Les états `setup`, `match` et `result` arriveront en V11–V13.
+- **Contraintes :** aucune logique métier de calcul de score ni accès direct au stockage ; conserver la possibilité d'évoluer vers un routeur dédié (ex. `HashRouter`) sans modifier les pages (ADR09).
+- **Vérification :** `library` → `detail` → `library` affiche la page attendue ; le test `App.test.tsx` couvre ce parcours.
 
 ## 8. Vérifications et stratégie de test
 
@@ -627,7 +632,8 @@ npm run lint
 | Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
 | Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
 | Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
-| Présentation | hooks V9 | jsdom | hooks et parcours |
+| Présentation | hooks V9 (`*.test.ts`) | jsdom | hooks et parcours |
+| Présentation | `GameCard`, `LibraryPage`, `GameDetailPage`, `App` (`*.test.tsx`) | jsdom | rendu, recherche, filtre joueurs (US03), navigation V10 |
 
 `setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
 
@@ -639,7 +645,7 @@ npm run lint
 | Préfixe `atout:v1:` sans migration | un passage en `v2` repart du repli | migration à écrire le jour venu |
 | Lecture des parties/joueurs peu validée | un JSON valide mais malformé peut passer | garde de forme minimale, à renforcer |
 | Échec d'écriture silencieux pour l'utilisateur | perte possible de la dernière sauvegarde | à signaler lorsque l'interface existera |
-| Présentation vide | aucun parcours utilisateur | V9 et suivantes |
+| Navigation sans URL (ADR09) | rechargement sur la fiche → bibliothèque ; recherche perdue au retour | acceptable pour la V10 |
 | Dérive documentaire | le code et les docs divergent | mise à jour à chaque version |
 
 ## 10. Glossaire

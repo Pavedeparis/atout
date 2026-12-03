@@ -93,10 +93,16 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** un premier écran utilisable.
 
-- `GameCard.tsx`, `LibraryPage.tsx` (recherche + message « aucun résultat »), `GameDetailPage.tsx` (gère `game === null`).
-- `App.tsx` minimal avec les états `library` et `detail`.
+- `GameCard.tsx` : carte résumé cliquable (nom, plage de joueurs, mode de comptage), rendue par un vrai `<button>`.
+- `LibraryPage.tsx` : recherche, message « aucun résultat » et **filtre par nombre de joueurs (US03)**.
+- `GameDetailPage.tsx` : métadonnées, critères et règles descriptives rendus en ligne ; gère `game === null`.
+- `gameLabels.ts` : libellés et formateurs d'affichage partagés par la carte et la fiche.
+- `App.tsx` minimal avec les états `library` et `detail` (union discriminée portant seulement `gameId`).
+- `filterGames(games, query, playerCount?)` et `useGames` (`playerCount`, `setPlayerCount`) étendus pour US03.
+- Les placeholders `GamePage.tsx` et `Button.jsx` sont conservés mais restent inutilisés.
+- ADR09 : navigation locale par état, sans routeur.
 
-**Vérification :** chercher « president » trouve « Président », et le clic sur une carte ouvre la fiche.
+**Vérification :** chercher « president » trouve « Président », le clic sur une carte ouvre la fiche, « Retour à la bibliothèque » ramène à la liste, et choisir 7 joueurs ne garde que les jeux compatibles. Tests colocalisés `GameCard.test.tsx`, `LibraryPage.test.tsx`, `GameDetailPage.test.tsx` et `App.test.tsx`.
 
 ---
 

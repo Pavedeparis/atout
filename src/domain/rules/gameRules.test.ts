@@ -97,6 +97,63 @@ describe('gameRules', () => {
     it('retourne un tableau vide lorsqu’aucun jeu ne correspond', () => {
       expect(filterGames(games, 'jeu-introuvable')).toEqual([]);
     });
+
+    const rangedGames: Game[] = [
+      createSampleGame({
+        id: 'papayoo',
+        name: 'Papayoo',
+        players_min: 3,
+        players_max: 8,
+      }),
+      createSampleGame({
+        id: 'president',
+        name: 'Président',
+        players_min: 3,
+        players_max: 6,
+      }),
+      createSampleGame({
+        id: 'scopa',
+        name: 'Scopa',
+        players_min: 2,
+        players_max: 4,
+      }),
+    ];
+
+    it('filtre selon le nombre de joueurs avec des bornes inclusives, sans mutation', () => {
+      const snapshot = structuredClone(rangedGames);
+
+      expect(filterGames(rangedGames, '', 3).map((game) => game.id)).toEqual([
+        'papayoo',
+        'president',
+        'scopa',
+      ]);
+      expect(filterGames(rangedGames, '', 4).map((game) => game.id)).toEqual([
+        'papayoo',
+        'president',
+        'scopa',
+      ]);
+      expect(filterGames(rangedGames, '', 7).map((game) => game.id)).toEqual([
+        'papayoo',
+      ]);
+      expect(filterGames(rangedGames, '', 2).map((game) => game.id)).toEqual([
+        'scopa',
+      ]);
+      expect(filterGames(rangedGames, '', null)).toHaveLength(3);
+      expect(rangedGames).toEqual(snapshot);
+    });
+
+    it('combine la recherche textuelle et le filtre par nombre de joueurs', () => {
+      expect(
+        filterGames(rangedGames, 'presi', 3).map((game) => game.id),
+      ).toEqual(['president']);
+      expect(filterGames(rangedGames, 'presi', 7)).toEqual([]);
+    });
+
+    it('ignore un filtre de joueurs invalide', () => {
+      expect(filterGames(rangedGames, '', 0)).toHaveLength(3);
+      expect(filterGames(rangedGames, '', -1)).toHaveLength(3);
+      expect(filterGames(rangedGames, '', 2.5)).toHaveLength(3);
+    });
   });
 
   describe('canStartMatch', () => {

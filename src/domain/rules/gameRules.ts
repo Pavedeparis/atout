@@ -19,19 +19,35 @@ export function normalizeText(value: string): string {
 }
 
 /**
- * Filtre les jeux selon une requête textuelle sans muter le tableau d'origine.
+ * Filtre les jeux selon une requête textuelle et, facultativement, selon un
+ * nombre de joueurs. Le tableau d'origine n'est jamais muté. Un nombre de
+ * joueurs invalide (nul, négatif ou non entier) est ignoré.
  */
-export function filterGames(games: readonly Game[], query: string): Game[] {
+export function filterGames(
+  games: readonly Game[],
+  query: string,
+  playerCount: number | null = null,
+): Game[] {
   const normalizedQuery = normalizeText(query);
-
-  if (!normalizedQuery) {
-    return [...games];
-  }
+  const playerFilter =
+    typeof playerCount === 'number' &&
+    Number.isInteger(playerCount) &&
+    playerCount > 0
+      ? playerCount
+      : null;
 
   return games.filter((game) => {
     const name = normalizeText(game.name);
     const id = normalizeText(game.id);
-    return name.includes(normalizedQuery) || id.includes(normalizedQuery);
+    const matchesQuery =
+      !normalizedQuery ||
+      name.includes(normalizedQuery) ||
+      id.includes(normalizedQuery);
+    const matchesPlayerCount =
+      playerFilter === null ||
+      (playerFilter >= game.players_min && playerFilter <= game.players_max);
+
+    return matchesQuery && matchesPlayerCount;
   });
 }
 
