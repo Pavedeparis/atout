@@ -15,6 +15,7 @@ import { formatPlayerRange, SCORING_KIND_LABELS } from '../gameLabels';
 export interface GameDetailPageProps {
   gameId: string;
   onBack: () => void;
+  onSetupMatch: () => void;
 }
 
 const WINNING_DIRECTION_LABELS: Record<WinningDirection, string> = {
@@ -214,7 +215,11 @@ function BackButton({ onBack }: { onBack: () => void }) {
  * Fiche d'un jeu : métadonnées, critères et règles descriptives.
  * La page gère explicitement le cas d'un identifiant inconnu.
  */
-export function GameDetailPage({ gameId, onBack }: GameDetailPageProps) {
+export function GameDetailPage({
+  gameId,
+  onBack,
+  onSetupMatch,
+}: GameDetailPageProps) {
   const { getGameById } = useGames();
   const game = useMemo(() => getGameById(gameId), [getGameById, gameId]);
 
@@ -267,6 +272,16 @@ export function GameDetailPage({ gameId, onBack }: GameDetailPageProps) {
             <dd>{RANKING_MODE_LABELS[game.ranking_mode]}</dd>
           </div>
         </dl>
+
+        <div className="detail-page__actions">
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={onSetupMatch}
+          >
+            Préparer la partie
+          </button>
+        </div>
       </header>
 
       {hasCriteria && (

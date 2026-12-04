@@ -19,6 +19,55 @@
   }
 }
 
+/* ----- Boutons ----- */
+
+.button {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.button--primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+.button--secondary {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+
 /* ----- Bibliothèque ----- */
 
 .library-page__header {
@@ -204,6 +253,207 @@
     color: var(--text-h);
   }
 }
+
+.detail-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ----- Préparation de partie ----- */
+
+.setup-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.setup-page__intro {
+  color: var(--text);
+}
+
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.setup-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field--rounds {
+  max-width: 220px;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.form-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--text-h);
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+}
+
+/* ----- Partie ----- */
+
+.match-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.match-page__status {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.match-page__intro {
+  margin: 0;
+  color: var(--text);
+}
+
+.match-players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--social-bg);
+}
+
+.match-player__name {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.match-player__score {
+  color: var(--text);
+}
+
+.player-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.player-selector__count {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.player-selector__empty {
+  margin: 0;
+  color: var(--text);
+}
+
+.player-selector__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  label {
+    color: var(--text-h);
+  }
+}
+
+.player-selector__warning {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.player-selector__add form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.player-selector__add label {
+  flex-basis: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.player-selector__add input {
+  font: inherit;
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+}
+
+/* ----- Règles ----- */
 
 .rules-section {
   margin-bottom: 32px;

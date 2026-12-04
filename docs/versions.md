@@ -110,11 +110,13 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** pouvoir lancer une partie.
 
-- `PlayerSelector.tsx` (cases à cocher, création à la volée, compteur min/max, champ vidé après ajout).
-- `MatchSetupPage.tsx` (bouton bloqué hors bornes via `canStartMatch`, avec la raison affichée).
-- `App.tsx` : ajout des états `setup` et `match`.
+- `PlayerSelector.tsx` (cases à cocher, création à la volée, compteur min/max, champ vidé après ajout, message explicite lorsque le maximum est atteint).
+- `MatchSetupPage.tsx` (bouton bloqué hors bornes via `canStartMatch`, avec la raison toujours affichée ; saisie du nombre de manches pour les jeux à manches « choisies »).
+- `GameDetailPage.tsx` : prop `onSetupMatch` et bouton « Préparer la partie ».
+- `MatchPage.tsx` : écran provisoire après lancement (jeu, participants, totaux à zéro) ; la saisie des manches arrive en V12.
+- `App.tsx` : ajout des états `setup` et `match` ; `onMatchStarted` ouvre l'écran de partie. Les formulaires d'ajout de joueur et de lancement sont séparés (aucun `<form>` imbriqué).
 
-**Vérification :** impossible de démarrer avec trop ou trop peu de joueurs, et un clic valide crée la partie.
+**Vérification :** impossible de démarrer avec trop ou trop peu de joueurs, la raison est affichée, un clic valide crée la partie et ouvre l'écran de partie, et ajouter un joueur ne lance pas la partie.
 
 ---
 
@@ -124,7 +126,8 @@ Atout — Feuille de route de la V1 au MVP
 
 - `RoundInput.tsx` (formulaire par `scoring_kind`, saisies converties avec `Number(...)`).
 - `ScoreTable.tsx` (manches + ligne des totaux), `RulesModal.tsx` (n'efface pas la saisie en cours).
-- `MatchPage.tsx` (assemble le tout, délègue à `useMatch`).
+- `MatchPage.tsx` : compléter l'écran provisoire de la V11 avec `ScoreTable`, `RoundInput`, `RulesModal` et les actions de fin.
+- `App.tsx` : brancher `onFinish` de `MatchPage` sur le futur état `result`.
 
 **Vérification :** tester les 4 jeux de bout en bout, ouvrir les règles en pleine saisie sans rien perdre, et vérifier que la fin automatique redirige.
 
@@ -136,8 +139,9 @@ Atout — Feuille de route de la V1 au MVP
 
 - `RankingPodium.tsx` (ex æquo mis en évidence, repli si joueur introuvable), `ResultPage.tsx` (Rejouer / Retour), `ResumeMatchBanner.tsx` dans `GamesPage`.
 - `App.tsx` : état `result` ajouté, parcours complet.
+- Gérer le cas de plusieurs parties `in_progress` : une nouvelle partie ne doit pas masquer silencieusement une partie en cours (avertissement ou reprise proposée par la bannière).
 
-**Vérification :** fermer l'app en pleine partie, la rouvrir, et la bannière propose de reprendre.
+**Vérification :** fermer l'app en pleine partie, la rouvrir, et la bannière propose de reprendre. Démarrer une nouvelle partie alors qu'une partie est en cours affiche un comportement explicite.
 
 ---
 
