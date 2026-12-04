@@ -100,6 +100,45 @@ function getPlayerIds(match: Match): string[] {
   return match.participants.map((participant) => participant.player_id);
 }
 
+function hasSamePlayerSet(
+  match: Match,
+  playerIds: readonly string[],
+): boolean {
+  if (match.participants.length !== playerIds.length) {
+    return false;
+  }
+
+  const expected = new Set(playerIds);
+  if (expected.size !== playerIds.length) {
+    return false;
+  }
+
+  return match.participants.every((participant) =>
+    expected.has(participant.player_id),
+  );
+}
+
+/**
+ * Cherche une partie en cours identique à une configuration de lancement :
+ * même jeu et même ensemble de joueurs, quel que soit l'ordre des sièges.
+ * Les parties fournies sont parcourues dans l'ordre reçu ; avec une liste
+ * triée de la plus récente à la plus ancienne, la partie la plus récente gagne.
+ */
+export function findInProgressDuplicate(
+  matches: readonly Match[],
+  gameId: string,
+  playerIds: readonly string[],
+): Match | null {
+  return (
+    matches.find(
+      (match) =>
+        match.status === 'in_progress' &&
+        match.game_id === gameId &&
+        hasSamePlayerSet(match, playerIds),
+    ) ?? null
+  );
+}
+
 /**
  * Crée une partie dans son état initial.
  */

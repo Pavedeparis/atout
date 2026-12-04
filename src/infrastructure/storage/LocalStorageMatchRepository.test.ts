@@ -75,6 +75,29 @@ describe('LocalStorageMatchRepository', () => {
     expect(repo.findInProgress()?.id).toBe('a');
   });
 
+  it('findAllInProgress renvoie les parties en cours de la plus récente à la plus ancienne', () => {
+    const repo = new LocalStorageMatchRepository(createMemoryStorage());
+
+    repo.save(makeMatch({ id: 'old', updated_at: '2026-01-01T09:00:00.000Z' }));
+    repo.save(makeMatch({ id: 'new', updated_at: '2026-01-01T12:00:00.000Z' }));
+    repo.save(makeMatch({ id: 'b', updated_at: '2026-01-01T10:00:00.000Z' }));
+    repo.save(makeMatch({ id: 'a', updated_at: '2026-01-01T10:00:00.000Z' }));
+    repo.save(
+      makeMatch({
+        id: 'finished',
+        status: 'finished',
+        updated_at: '2026-01-01T13:00:00.000Z',
+      }),
+    );
+
+    expect(repo.findAllInProgress().map((match) => match.id)).toEqual([
+      'new',
+      'a',
+      'b',
+      'old',
+    ]);
+  });
+
   it('ignore les entrées corrompues sans perdre les autres', () => {
     const store = createMemoryStorage();
     store.setItem(

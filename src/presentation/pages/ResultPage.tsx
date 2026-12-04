@@ -1,7 +1,6 @@
 import { useMatch } from '../hooks/useMatch';
 import { usePlayers } from '../hooks/usePlayers';
-import { formatPoints } from '../gameLabels';
-import { resolveRankLabel } from '../../domain/rules/scoringRules';
+import { RankingPodium } from '../components/RankingPodium';
 
 export interface ResultPageProps {
   matchId: string;
@@ -10,9 +9,8 @@ export interface ResultPageProps {
 }
 
 /**
- * Écran de résultat minimal : classement final, accès à la bibliothèque et
- * rejouer. L'écran sera enrichi en V13 (podium, reprise), mais il boucle déjà
- * le parcours de fin de partie.
+ * Écran de résultat : podium et classement final calculés par le domaine,
+ * accès à la bibliothèque et rejouer. Aucun calcul de score ici.
  */
 export function ResultPage({ matchId, onHome, onReplay }: ResultPageProps) {
   const { match, game, standings, error } = useMatch({ matchId });
@@ -57,35 +55,10 @@ export function ResultPage({ matchId, onHome, onReplay }: ResultPageProps) {
         <p className="result-page__summary">{summary}</p>
       </header>
 
-      <section className="rules-section" aria-labelledby="result-ranking-title">
-        <h2 id="result-ranking-title">Classement</h2>
+      <section className="rules-section" aria-labelledby="result-podium-title">
+        <h2 id="result-podium-title">Classement</h2>
 
-        <ol className="result-ranking">
-          {standings.map((standing) => (
-            <li
-              key={standing.player_id}
-              className={`result-ranking__row${
-                standing.is_winner ? ' result-ranking__row--winner' : ''
-              }`}
-            >
-              <span className="result-ranking__rank">
-                {resolveRankLabel(standing.rank)}
-              </span>
-              <span className="result-ranking__name">
-                {playerNames.get(standing.player_id) ?? standing.player_id}
-              </span>
-              <span className="result-ranking__score">
-                {formatPoints(standing.score)}
-              </span>
-              {standing.tied && (
-                <span className="badge">Ex æquo</span>
-              )}
-              {standing.is_winner && (
-                <span className="badge badge--winner">Vainqueur</span>
-              )}
-            </li>
-          ))}
-        </ol>
+        <RankingPodium standings={standings} players={players} />
       </section>
 
       <div className="result-page__actions">

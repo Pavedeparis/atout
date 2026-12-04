@@ -111,26 +111,20 @@ export class LocalStorageMatchRepository implements MatchRepository {
     return this.readAll().find((match) => match.id === id) ?? null;
   }
 
+  findAllInProgress(): Match[] {
+    return this.readAll()
+      .filter((match) => match.status === 'in_progress')
+      .sort((a, b) => {
+        if (a.updated_at !== b.updated_at) {
+          return a.updated_at < b.updated_at ? 1 : -1;
+        }
+
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      });
+  }
+
   findInProgress(): Match | null {
-    const candidates = this.readAll().filter(
-      (match) => match.status === 'in_progress',
-    );
-
-    if (candidates.length === 0) {
-      return null;
-    }
-
-    return candidates.reduce((latest, candidate) => {
-      if (candidate.updated_at > latest.updated_at) {
-        return candidate;
-      }
-
-      if (candidate.updated_at < latest.updated_at) {
-        return latest;
-      }
-
-      return candidate.id < latest.id ? candidate : latest;
-    });
+    return this.findAllInProgress()[0] ?? null;
   }
 
   findAll(): Match[] {

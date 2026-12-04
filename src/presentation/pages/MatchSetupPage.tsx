@@ -1,11 +1,14 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { Player } from '../../domain/entities';
+import type { Match, Player } from '../../domain/entities';
 import { canStartMatch, getExpectedRoundsCount } from '../../domain/rules/gameRules';
+import { findInProgressDuplicate } from '../../domain/rules/matchRules';
 import { useGames } from '../hooks/useGames';
 import { usePlayers } from '../hooks/usePlayers';
 import { useMatch } from '../hooks/useMatch';
+import { useInProgressMatches } from '../hooks/useInProgressMatches';
 import { PlayerSelector } from '../components/PlayerSelector';
+import { formatRounds } from '../gameLabels';
 
 export interface MatchSetupPageProps {
   gameId: string;
@@ -23,9 +26,11 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   const { getGameById } = useGames();
   const { players, addPlayer } = usePlayers();
   const { startNewMatch, error } = useMatch();
+  const inProgressMatches = useInProgressMatches();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [roundsText, setRoundsText] = useState('');
+  const [duplicateMatch, setDuplicateMatch] = useState<Match | null>(null);
   const roundsInputId = useId();
   const reasonId = useId();
 
@@ -99,8 +104,15 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   const message = countMessage ?? roundsProblem;
 
   const canSubmit = check.valid && roundsProblem === null;
+  const selectedNames = selectedIds
+    .map(
+      (playerId) =>
+        players.find((player) => player.id === playerId)?.name ?? playerId,
+    )
+    .join(', ');
 
   function handleToggle(playerId: string) {
+    setDuplicateMatch(null);
     setSelectedIds((current) => {
       if (current.includes(playerId)) {
         return current.filter((id) => id !== playerId);
@@ -116,6 +128,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
     const player = addPlayer(name);
     if (player !== null) {
       // Création à la volée : le joueur est sélectionné d'office (sans dépasser le maximum).
+      setDuplicateMatch(null);
       setSelectedIds((current) =>
         current.includes(player.id) || current.length >= playersMax
           ? current
@@ -125,9 +138,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
     return player;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSubmit) return;
+  function startMatch() {
     const match = startNewMatch({
       gameId,
       playerIds: selectedIds,
@@ -136,6 +147,35 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
     if (match) {
       onMatchStarted(match.id);
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSubmit) return;
+
+    const duplicate = findInProgressDuplicate(
+      inProgressMatches.map((entry) => entry.match),
+      gameId,
+      selectedIds,
+    );
+
+    if (duplicate) {
+      setDuplicateMatch(duplicate);
+      return;
+    }
+
+    startMatch();
+  }
+
+  function handleResumeDuplicate() {
+    if (duplicateMatch) {
+      onMatchStarted(duplicateMatch.id);
+    }
+  }
+
+  function handleStartAnyway() {
+    setDuplicateMatch(null);
+    startMatch();
   }
 
   return (
@@ -202,6 +242,50 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
             Lancer la partie
           </button>
         </form>
+
+        {duplicateMatch && (
+          <section
+            className="setup-duplicate"
+            aria-labelledby="setup-duplicate-title"
+            role="alert"
+          >
+            <h2 id="setup-duplicate-title">
+              Une partie identique est déjà en cours
+            </h2>
+            <p className="setup-duplicate__message">
+              {game.name} est déjà en cours avec {selectedNames}
+              {duplicateMatch.rounds.length > 0
+                ? ` (${formatRounds(duplicateMatch.rounds.length)} jouée${
+                    duplicateMatch.rounds.length > 1 ? 's' : ''
+                  })`
+                : ''}
+              . Reprendre cette partie ou en démarrer une nouvelle ?
+            </p>
+            <div className="setup-duplicate__actions">
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={handleResumeDuplicate}
+              >
+                Reprendre la partie
+              </button>
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={handleStartAnyway}
+              >
+                Démarrer quand même
+              </button>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => setDuplicateMatch(null)}
+              >
+                Annuler
+              </button>
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );

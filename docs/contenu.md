@@ -4,8 +4,8 @@ Ce document décrit l'état réel du projet, et non l'état souhaité. Il se lit
 
 | État | Signification |
 |---|---|
-| **Implémenté** | écrit et testé (V1–V12 ; V1–V11 commités) |
-| **À venir** | V13 et au-delà |
+| **Implémenté** | écrit et testé (V1–V13 ; V1–V12 commités) |
+| **À venir** | V14 et au-delà |
 
 ## Sommaire
 
@@ -36,7 +36,7 @@ Le projet suit une architecture en couches avec TypeScript, inspirée de l'archi
 * **`infrastructure/`** : accès aux données statiques (`games.json`) et persistance concrète (`localStorage`).
 * **`presentation/`** : état côté interface (`hooks/`), composants réutilisables (`components/`) et écrans (`pages/`).
 * **`container.ts`** : point unique d'assemblage des dépendances concrètes.
-* **`App.tsx`** : navigation locale entre les écrans (V12 : `library`, `detail`, `setup`, `match`, `result`).
+* **`App.tsx`** : navigation locale entre les écrans (V13 : `library`, `detail`, `setup`, `match`, `result`).
 
 ```text
 presentation ──▶ domain ◀── infrastructure
@@ -66,7 +66,7 @@ src/
 │       ├── LocalStorageMatchRepository.ts (+ test)
 │       └── LocalStoragePlayerRepository.ts (+ test)
 ├── presentation/
-│   ├── hooks/{useGames,usePlayers,useMatch}.ts (+ tests)      Implémenté (V9)
+│   ├── hooks/{useGames,usePlayers,useMatch,useInProgressMatches}.ts (+ tests)  Implémenté (V9, V13)
 │   ├── gameLabels.ts                                          Implémenté (V10, V12)
 │   ├── components/
 │   │   ├── GameCard.tsx (+ test)                              Implémenté (V10)
@@ -75,16 +75,18 @@ src/
 │   │   ├── RoundInput.tsx                                     Implémenté (V12)
 │   │   ├── ScoreTable.tsx                                     Implémenté (V12)
 │   │   ├── RulesModal.tsx                                     Implémenté (V12)
+│   │   ├── RankingPodium.tsx                                  Implémenté (V13)
+│   │   ├── ResumeMatchBanner.tsx                              Implémenté (V13)
 │   │   └── Button.jsx                                         Placeholder vide (conservé)
 │   └── pages/
-│       ├── GamesPage.tsx                                      Implémenté (V10)
+│       ├── GamesPage.tsx                                      Implémenté (V10, V13)
 │       ├── GameDetailPage.tsx                                 Implémenté (V10, V11, V12)
-│       ├── MatchSetupPage.tsx                                 Implémenté (V11)
+│       ├── MatchSetupPage.tsx                                 Implémenté (V11, V13)
 │       ├── MatchPage.tsx                                      Implémenté (V11, V12)
-│       └── ResultPage.tsx                                     Implémenté (V12, enrichi en V13)
+│       └── ResultPage.tsx                                     Implémenté (V12, V13)
 ├── container.ts                                               Implémenté (V8)
 ├── setupTests.ts                                              Branché dans Vitest (V9)
-├── App.tsx (+ test)                                           Implémenté (V10, V11, V12)
+├── App.tsx (+ test)                                           Implémenté (V10, V11, V12, V13)
 ```
 
 `Button.jsx` reste un placeholder vide, conservé volontairement et inutilisé. La fiche jeu est portée par `GameDetailPage.tsx`, qui partage désormais le rendu des règles avec `RulesModal` via `GameRulesContent.tsx`.
@@ -194,6 +196,7 @@ interface PlayerRepository {
 interface MatchRepository {
   save(match: Match): void;
   findById(id: string): Match | null;
+  findAllInProgress(): Match[];
   findInProgress(): Match | null;
   findAll(): Match[];
 }
@@ -201,13 +204,13 @@ interface MatchRepository {
 
 Ces contrats sont volontairement synchrones. Ce n'est pas un oubli : `localStorage` l'est lui-même, et promettre ces méthodes contaminerait les hooks et le domaine sans bénéfice immédiat. Le passage à l'asynchrone sera justifié le jour où une source distante apparaîtra.
 
-`findInProgress` mérite une règle écrite, car le contrat demande « la partie en cours » au singulier alors que le stockage peut en contenir plusieurs : toute implémentation doit renvoyer la plus récente selon `updated_at`, avec départage par `id`. Sans cela, le comportement ne serait pas déterministe.
+`findInProgress` et `findAllInProgress` méritent une règle écrite, car le stockage peut contenir plusieurs parties en cours : toute implémentation doit renvoyer la plus récente selon `updated_at`, avec départage par `id`. `findAllInProgress` renvoie la liste complète triée de la plus récente à la plus ancienne ; `findInProgress` renvoie son premier élément. Sans cela, le comportement ne serait pas déterministe.
 
 | Fichier | Rôle | Contraintes | Vérification |
 |---|---|---|---|
 | `GameRepository.ts` | contrat du catalogue (`findAll`, `findById`) | interface pure, sans implémentation ni dépendance à `infrastructure/` | `findAll()` non vide, `findById('inexistant')` → `null` |
 | `PlayerRepository.ts` | contrat des joueurs (`findAll`, `findById`, `save`) | interface uniquement, sans accès direct à `localStorage` ou au réseau ; unicité ou mise à jour propre au `save` | `save` puis `findById` renvoie le joueur |
-| `MatchRepository.ts` | contrat des parties (`save`, `findById`, `findInProgress`, `findAll`) | indépendant du stockage et des hooks ; sélection déterministe s'il existe plusieurs parties | `findInProgress()` déterministe, partie inconnue → `null` |
+| `MatchRepository.ts` | contrat des parties (`save`, `findById`, `findAllInProgress`, `findInProgress`, `findAll`) | indépendant du stockage et des hooks ; sélection déterministe s'il existe plusieurs parties | `findAllInProgress()` trié, `findInProgress()` déterministe, partie inconnue → `null` |
 
 - **Spécifications :** prévoir l'évolution (jeux personnalisés, filtrage) sans casser `findAll` et `findById`.
 
@@ -453,10 +456,10 @@ Toutes les clés sont préfixées par `atout:v1:`, ce qui isole les données de 
 
 #### `LocalStorageMatchRepository.ts`
 - **Contexte :** persister les parties en cours et terminées dans `localStorage`.
-- **Entrée / Sortie :** `match` pour `save`, `id` pour `findById` → `void`, `Match | null`, `Match | null`, `Match[]` selon la méthode.
-- **Comportement :** `save` est un upsert par `id` (mise à jour sur place si l'identifiant existe, sinon ajout) ; `findAll` renvoie `[]` si la collection est vide ; `findInProgress` retient uniquement `in_progress`, la plus récente selon `updated_at`, départage par `id`.
+- **Entrée / Sortie :** `match` pour `save`, `id` pour `findById` → `void`, `Match | null`, `Match[]`, `Match | null`, `Match[]` selon la méthode.
+- **Comportement :** `save` est un upsert par `id` (mise à jour sur place si l'identifiant existe, sinon ajout) ; `findAll` renvoie `[]` si la collection est vide ; `findAllInProgress` retient uniquement `in_progress` et trie de la plus récente à la plus ancienne selon `updated_at`, départage par `id` ; `findInProgress` renvoie la première partie de cette liste.
 - **Contraintes :** passer par `storageClient` ; ne contenir aucune règle de calcul de score ; aucune référence à un jeu.
-- **Vérification :** `save` puis `findById` ; deux `save` de même `id` ne créent pas de doublon ; `findInProgress` ignore les autres statuts et reste déterministe.
+- **Vérification :** `save` puis `findById` ; deux `save` de même `id` ne créent pas de doublon ; `findAllInProgress` ignore les autres statuts et reste déterministe ; `findInProgress` correspond à la première entrée.
 
 #### `LocalStoragePlayerRepository.ts`
 - **Contexte :** conserver la liste des joueurs locaux entre deux sessions.
@@ -485,9 +488,9 @@ getContainer(): Container   // singleton paresseux pour l'application
 - **Vérification :** les trois repositories sont instanciés et partagent le même stockage ; `gameRepository.findAll()` renvoie 4 jeux ; un faux stockage suffit à construire un conteneur complet.
 - **Spécifications :** faciliter le remplacement ou l'ajout d'une source de données (API ou autre stockage) dans les versions ultérieures.
 
-## 7. La présentation — V9 à V12
+## 7. La présentation — V9 à V13
 
-Les hooks de la V9, les tranches verticales des V10, V11 et V12 sont implémentés (`GameCard`, `GamesPage`, `GameDetailPage`, `PlayerSelector`, `MatchSetupPage`, `GameRulesContent`, `RoundInput`, `ScoreTable`, `RulesModal`, `MatchPage`, `ResultPage`, `App`). `Button.jsx` reste un placeholder vide, conservé mais inutilisé. `MatchPage` est désormais complète : saisie des manches, tableau des scores, modale de règles, éliminations et fin de partie. `ResultPage` est volontairement minimale et sera enrichie en V13 (`RankingPodium`).
+Les hooks de la V9 et les tranches verticales des V10, V11, V12 et V13 sont implémentés (`GameCard`, `GamesPage`, `GameDetailPage`, `PlayerSelector`, `MatchSetupPage`, `GameRulesContent`, `RoundInput`, `ScoreTable`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage`, `ResultPage`, `App`). `Button.jsx` reste un placeholder vide, conservé mais inutilisé. `MatchPage` est complète : saisie des manches, tableau des scores, modale de règles, éliminations et fin de partie. `ResultPage` s'appuie sur `RankingPodium` et `GamesPage` affiche les parties en cours récentes via `ResumeMatchBanner`.
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -500,6 +503,7 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 | `useGames` | catalogue, requête de recherche, filtre par nombre de joueurs, jeux filtrés, jeu par identifiant |
 | `usePlayers` | liste des joueurs, ajout avec anti-doublon |
 | `useMatch` | cycle de vie de la partie, totaux, classement, fin automatique |
+| `useInProgressMatches` | parties en cours avec leur jeu, de la plus récente à la plus ancienne |
 
 **`useGames`**
 - **Contexte :** fournir aux pages de catalogue et de détail l'accès aux jeux et au filtrage réactif.
@@ -519,6 +523,12 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 - **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après une manche ou une élimination. Sans `matchId`, reprendre la partie en cours la plus récente ; plusieurs parties en cours peuvent coexister.
 - **Vérification :** après `submitRound`, `match.rounds.length` augmente, les totaux sont recalculés et la partie est sauvegardée ; le classement s'appuie sur `computeMatchRanking`.
 
+**`useInProgressMatches`**
+- **Contexte :** alimenter la bannière de reprise et la détection de doublon avec les parties réellement reprenables.
+- **Entrée / Sortie :** `matchRepository?`, `gameRepository?` → `{ match, game }[]`, trié par le repository de la plus récente à la plus ancienne.
+- **Contraintes :** s'appuyer sur `matchRepository.findAllInProgress()` ; ignorer les parties dont le jeu n'est plus disponible ; ne contenir aucune règle de score ; mémoriser avec `useMemo`.
+- **Vérification :** l'ordre du repository est conservé, les parties terminées sont absentes et une partie orpheline est ignorée.
+
 ### 7.2 `components/`
 
 Composants UI réutilisables pilotés principalement par leurs `props`.
@@ -531,8 +541,8 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 | `PlayerSelector` | sélection et création de joueurs | `{ players, selectedIds, min, max, onTogglePlayer, onAddPlayer }` |
 | `RoundInput` | formulaire adapté au mode de comptage | `{ game, players, activePlayerIds?, disabled?, onSubmit }` |
 | `ScoreTable` | manches, scores par manche, totaux | `{ game, match, players, totals }` |
-| `RankingPodium` | classement final, ex æquo, vainqueurs (V13) | `{ standings, players }` |
-| `ResumeMatchBanner` | reprise d'une partie interrompue (V13) | `{ match, game, onResume }` |
+| `RankingPodium` | podium et classement final, ex æquo, vainqueurs | `{ standings, players }` |
+| `ResumeMatchBanner` | reprise des parties en cours récentes | `{ matches, onResume }` |
 
 **`GameCard`**
 - **Contexte :** présenter un jeu de manière compacte et cliquable dans la bibliothèque (nom, fourchette de joueurs, mode de comptage).
@@ -573,15 +583,15 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 **`RankingPodium`**
 - **Contexte :** restituer lisiblement l'issue d'une partie terminée.
-- **Entrée / Sortie :** `{ standings: Standing[]; players: Player[] }` → liste ordonnée présentant rang, nom, score et marqueur de victoire.
-- **Contraintes :** respecter l'ordre déjà calculé dans `standings` ; associer l'identifiant au nom avec un repli sûr si le joueur n'est pas trouvé ; mettre en évidence les ex æquo (`rank` identique).
-- **Vérification :** le rang 1 et son score s'affichent.
+- **Entrée / Sortie :** `{ standings: Standing[]; players: Player[] }` → podium des rangs 1 à 3, puis classement complet présentant rang, nom, score et marqueurs.
+- **Contraintes :** respecter l'ordre déjà calculé dans `standings` ; inclure tous les ex æquo d'un rang du podium ; associer l'identifiant au nom avec un repli sûr si le joueur n'est pas trouvé ; mettre en évidence les ex æquo (`rank` identique) et les vainqueurs.
+- **Vérification :** le rang 1 et son score s'affichent, les ex æquo restent groupés et un joueur inconnu apparaît avec son identifiant.
 
 **`ResumeMatchBanner`**
 - **Contexte :** permettre de reprendre rapidement une partie interrompue dès l'ouverture de l'application.
-- **Entrée / Sortie :** `{ match: Match | null; game: Game | null; onResume: (matchId: string) => void }` → bandeau si `match` et `game` sont présents, sinon `null`.
-- **Contraintes :** ne s'afficher que s'il existe une partie en cours valide ; afficher le nom du jeu et le nombre de manches déjà jouées.
-- **Vérification :** le clic appelle `onResume(match.id)`.
+- **Entrée / Sortie :** `{ matches: readonly { match: Match; game: Game }[]; onResume: (matchId: string) => void }` → bandeau listant les parties reçues, sinon `null` si la liste est vide.
+- **Contraintes :** ne s'afficher que pour des parties en cours valides ; afficher le nom du jeu et le nombre de manches déjà jouées ; la limite de 3 entrées est appliquée par `GamesPage`.
+- **Vérification :** le clic appelle `onResume(match.id)` ; aucune partie n'est affichée quand la liste est vide.
 
 ### 7.3 `pages/`
 
@@ -589,17 +599,17 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 | Page | Rôle | Entrée |
 |---|---|---|
-| `GamesPage` | recherche, filtre par joueurs, liste des jeux | `{ onOpenGame }` |
+| `GamesPage` | recherche, filtre par joueurs, reprise, liste des jeux | `{ onOpenGame, onResumeMatch }` |
 | `GameDetailPage` | fiche, critères et règles du jeu | `{ gameId, onBack, onSetupMatch }` |
-| `MatchSetupPage` | choix des joueurs et démarrage | `{ gameId, onBack, onMatchStarted }` |
+| `MatchSetupPage` | choix des joueurs, avertissement de doublon et démarrage | `{ gameId, onBack, onMatchStarted }` |
 | `MatchPage` | déroulement de la partie | `{ matchId, onBack, onFinish }` |
-| `ResultPage` | classement final minimal et navigation | `{ matchId, onHome, onReplay }` |
+| `ResultPage` | classement final et navigation | `{ matchId, onHome, onReplay }` |
 
 **`GamesPage`**
-- **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu et de consulter sa fiche.
-- **Entrée / Sortie :** `{ onOpenGame }` → page assemblant le champ de recherche, le sélecteur de nombre de joueurs (US03), le message de résultat et la liste de `GameCard`.
-- **Contraintes :** limiter la page à l'assemblage des hooks et composants ; déléguer le filtrage à `useGames` ; afficher un message clair si aucun jeu ne correspond ; dériver les options du sélecteur du catalogue (`players_max`).
-- **Vérification :** la saisie et le nombre de joueurs filtrent la liste, et le clic sur un jeu déclenche `onOpenGame`.
+- **Contexte :** constituer l'écran d'accueil permettant de chercher un jeu, reprendre une partie récente et consulter une fiche.
+- **Entrée / Sortie :** `{ onOpenGame, onResumeMatch }` → page assemblant le champ de recherche, le sélecteur de nombre de joueurs (US03), le message de résultat, `ResumeMatchBanner` et la liste de `GameCard`.
+- **Contraintes :** limiter la page à l'assemblage des hooks et composants ; déléguer le filtrage à `useGames` et la liste des parties à `useInProgressMatches` ; n'afficher que les 3 parties en cours les plus récentes dans la bannière ; afficher un message clair si aucun jeu ne correspond ; dériver les options du sélecteur du catalogue (`players_max`).
+- **Vérification :** la saisie et le nombre de joueurs filtrent la liste, le clic sur un jeu déclenche `onOpenGame`, et le clic sur « Reprendre » déclenche `onResumeMatch`.
 
 **`GameDetailPage`**
 - **Contexte :** informer le joueur sur les règles, le nombre de joueurs et le mode de comptage, puis lui permettre de préparer une partie.
@@ -608,10 +618,10 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 - **Vérification :** le titre, les métadonnées, les critères et les règles du jeu sélectionné s'affichent ; un identifiant inconnu affiche « Jeu introuvable » et permet le retour.
 
 **`MatchSetupPage`**
-- **Contexte :** préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu.
-- **Entrée / Sortie :** `{ gameId, onBack, onMatchStarted }` → page contenant `PlayerSelector`, la saisie du nombre de manches pour les jeux `chosen`, le message d'erreur éventuel et le bouton de démarrage.
-- **Contraintes :** utiliser `canStartMatch(game, selectedIds.length)` pour activer ou désactiver le démarrage et afficher la raison en toutes circonstances (effectif insuffisant, trop élevé ou manches invalides) ; permettre de créer des joueurs à la volée ; exiger un nombre de manches entier dans les bornes `min`/`max` pour les jeux `chosen` ; garder le formulaire d'ajout de joueur et le formulaire de lancement distincts (aucun `<form>` imbriqué).
-- **Vérification :** le bouton est bloqué hors bornes avec une raison visible, un clic valide crée la partie puis appelle `onMatchStarted`, et l'ajout d'un joueur ne déclenche pas le lancement.
+- **Contexte :** préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu et qu'une partie identique n'est pas masquée.
+- **Entrée / Sortie :** `{ gameId, onBack, onMatchStarted }` → page contenant `PlayerSelector`, la saisie du nombre de manches pour les jeux `chosen`, le message d'erreur éventuel, l'avertissement de doublon et le bouton de démarrage.
+- **Contraintes :** utiliser `canStartMatch(game, selectedIds.length)` pour activer ou désactiver le démarrage et afficher la raison en toutes circonstances (effectif insuffisant, trop élevé ou manches invalides) ; permettre de créer des joueurs à la volée ; exiger un nombre de manches entier dans les bornes `min`/`max` pour les jeux `chosen` ; garder le formulaire d'ajout de joueur et le formulaire de lancement distincts (aucun `<form>` imbriqué) ; avant création, appeler `findInProgressDuplicate` sur toutes les parties en cours et, si une partie a le même jeu et le même ensemble de joueurs, proposer « Reprendre la partie » ou « Démarrer quand même ».
+- **Vérification :** le bouton est bloqué hors bornes avec une raison visible, un clic valide crée la partie puis appelle `onMatchStarted`, un doublon affiche l'avertissement et ses deux choix, et l'ajout d'un joueur ne déclenche pas le lancement.
 
 **`MatchPage`**
 - **Contexte :** offrir l'écran principal de jeu où s'enchaînent la saisie des manches, la mise à jour des scores, l'accès aux règles et la fin de partie.
@@ -621,17 +631,17 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 **`ResultPage`**
 - **Contexte :** présenter le résultat final d'une partie terminée et proposer une suite de parcours.
-- **Entrée / Sortie :** `{ matchId, onHome, onReplay }` → page affichant le classement calculé par le domaine, le vainqueur ou les ex æquo, et les boutons `Rejouer` et `Retour à la bibliothèque`.
-- **Contraintes :** s'appuyer sur `computeMatchRanking` via `useMatch` ; gérer un `matchId` introuvable avec un retour sûr vers la bibliothèque ; rester volontairement minimale en V12 (le podium et la reprise arrivent en V13).
-- **Vérification :** le classement final s'affiche pour une partie existante ; `Rejouer` relance la préparation et `Retour` revient à la bibliothèque.
+- **Entrée / Sortie :** `{ matchId, onHome, onReplay }` → page affichant le classement calculé par le domaine via `RankingPodium`, le vainqueur ou les ex æquo, et les boutons `Rejouer` et `Retour à la bibliothèque`.
+- **Contraintes :** s'appuyer sur `computeMatchRanking` via `useMatch` ; gérer un `matchId` introuvable avec un retour sûr vers la bibliothèque ; déléguer le rendu du podium et du classement à `RankingPodium`.
+- **Vérification :** le podium et le classement final s'affichent pour une partie existante ; `Rejouer` relance la préparation et `Retour` revient à la bibliothèque.
 
-### 7.4 `App.tsx` — Implémenté (V10, V11, V12)
+### 7.4 `App.tsx` — Implémenté (V10, V11, V12, V13)
 
 - **Contexte :** orchestrer la navigation entre les différentes pages du MVP.
 - **Entrée / Sortie :** état local de navigation (`Screen`) et événements émis par les pages → rendu JSX de la page active.
-- **Comportement :** union discriminée `{ name: 'library' } | { name: 'detail'; gameId: string } | { name: 'setup'; gameId: string } | { name: 'match'; matchId: string } | { name: 'result'; matchId: string }` ; la fiche et la préparation ne stockent que `gameId`. Après création d'une partie, l'application ouvre `MatchPage` ; `onFinish` ouvre `ResultPage` avec le même `matchId` ; `onReplay` repart en préparation sur le jeu de la partie.
+- **Comportement :** union discriminée `{ name: 'library' } | { name: 'detail'; gameId: string } | { name: 'setup'; gameId: string } | { name: 'match'; matchId: string } | { name: 'result'; matchId: string }` ; la fiche et la préparation ne stockent que `gameId`. Après création d'une partie, l'application ouvre `MatchPage` ; `onFinish` ouvre `ResultPage` avec le même `matchId` ; `onReplay` repart en préparation sur le jeu de la partie ; `onResumeMatch` ouvre directement `MatchPage` depuis la bannière.
 - **Contraintes :** aucune logique métier de calcul de score ni accès direct au stockage ; conserver la possibilité d'évoluer vers un routeur dédié (ex. `HashRouter`) sans modifier les pages (ADR09).
-- **Vérification :** `library` → `detail` → `setup` → `match` → `result` affiche la page attendue ; le test `App.test.tsx` couvre le parcours V10.
+- **Vérification :** `library` → `detail` → `setup` → `match` → `result` affiche la page attendue ; `library` → `match` fonctionne via la bannière ; le test `App.test.tsx` couvre le parcours V10.
 
 ## 8. Vérifications et stratégie de test
 
@@ -646,10 +656,10 @@ npm run lint
 | Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
 | Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
 | Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
-| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers`, `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle) |
-| Présentation | `GameCard`, `App` (`*.test.tsx`) | jsdom | rendu de carte et parcours V10 ; aucune page V11/V12 ne reçoit de test dédié |
+| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers`, `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle), `useInProgressMatches` (ordre et jeu introuvable) |
+| Présentation | `GameCard`, `App` (`*.test.tsx`) | jsdom | rendu de carte et parcours V10 ; aucune page V11/V12/V13 ne reçoit de test dédié |
 
-La V12 compte 137 tests. Conformément à la décision de version, les composants `RoundInput`, `ScoreTable`, `RulesModal`, `MatchPage` et `ResultPage` ne reçoivent pas de test dédié : la vérification des 4 jeux reste manuelle et les règles sont couvertes par les tests du domaine et du hook `useMatch`.
+La V13 compte 143 tests. Conformément à la décision de version, les composants `RoundInput`, `ScoreTable`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage` et `ResultPage` ne reçoivent pas de test dédié : la vérification des 4 jeux et des parcours de reprise reste manuelle, et les règles sont couvertes par les tests du domaine, du stockage et des hooks.
 
 `setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
 
@@ -661,8 +671,9 @@ La V12 compte 137 tests. Conformément à la décision de version, les composant
 | Préfixe `atout:v1:` sans migration | un passage en `v2` repart du repli | migration à écrire le jour venu |
 | Lecture des parties/joueurs peu validée | un JSON valide mais malformé peut passer | garde de forme minimale, à renforcer |
 | Échec d'écriture silencieux pour l'utilisateur | perte possible de la dernière sauvegarde | à signaler lorsque l'interface existera |
-| Navigation sans URL (ADR09) | rechargement sur la fiche → bibliothèque ; recherche perdue au retour | acceptable pour la V12 |
-| Tests de présentation limités | les pages et composants V11/V12 ne sont pas couverts automatiquement | vérification manuelle des 4 jeux ; décision de version |
+| Navigation sans URL (ADR09) | rechargement sur la fiche → bibliothèque ; recherche perdue au retour | acceptable pour la V13 |
+| Tests de présentation limités | les pages et composants V11/V12/V13 ne sont pas couverts automatiquement | vérification manuelle des 4 jeux et des parcours de reprise ; décision de version |
+| Historique des parties reporté | seules les 3 parties en cours les plus récentes sont accessibles depuis la bannière ; les autres restent en attente de la page d'historique | acceptable pour la V13, à traiter avec US19 |
 | Dérive documentaire | le code et les docs divergent | mise à jour à chaque version |
 
 ## 10. Glossaire

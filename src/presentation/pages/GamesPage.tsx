@@ -1,16 +1,22 @@
 import { useGames } from '../hooks/useGames';
+import { useInProgressMatches } from '../hooks/useInProgressMatches';
 import { GameCard } from '../components/GameCard';
+import { ResumeMatchBanner } from '../components/ResumeMatchBanner';
 import { formatGameCount } from '../gameLabels';
+
+const RECENT_MATCH_LIMIT = 3;
 
 export interface GamesPageProps {
   onOpenGame: (gameId: string) => void;
+  onResumeMatch: (matchId: string) => void;
 }
 
 /**
- * Bibliothèque de jeux : recherche textuelle, filtre par nombre de joueurs
- * et ouverture d'une fiche. Le filtrage est entièrement délégué au hook.
+ * Bibliothèque de jeux : recherche textuelle, filtre par nombre de joueurs,
+ * reprise des parties récentes et ouverture d'une fiche. Le filtrage est
+ * entièrement délégué au hook.
  */
-export function GamesPage({ onOpenGame }: GamesPageProps) {
+export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
   const {
     games,
     searchQuery,
@@ -19,6 +25,8 @@ export function GamesPage({ onOpenGame }: GamesPageProps) {
     setPlayerCount,
     filteredGames,
   } = useGames();
+  const inProgressMatches = useInProgressMatches();
+  const recentMatches = inProgressMatches.slice(0, RECENT_MATCH_LIMIT);
 
   const maxPlayers = games.reduce(
     (maximum, game) => Math.max(maximum, game.players_max),
@@ -83,6 +91,11 @@ export function GamesPage({ onOpenGame }: GamesPageProps) {
           {statusMessage}
         </p>
       </header>
+
+      <ResumeMatchBanner
+        matches={recentMatches}
+        onResume={onResumeMatch}
+      />
 
       <ul id="game-list" className="game-grid">
         {filteredGames.map((game) => (

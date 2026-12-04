@@ -196,6 +196,78 @@
   background: var(--accent-bg);
 }
 
+/* ----- Reprise de partie ----- */
+
+.resume-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.resume-banner__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+}
+
+.resume-banner__intro {
+  margin: 0;
+  color: var(--text);
+}
+
+.resume-banner__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resume-banner__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.resume-banner__details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resume-banner__game {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.resume-banner__meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
 /* ----- Fiche jeu ----- */
 
 .link-button {
@@ -311,6 +383,37 @@
   color: var(--text-h);
   background: rgba(220, 38, 38, 0.12);
   border: 1px solid rgba(220, 38, 38, 0.45);
+}
+
+.setup-duplicate {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-bg);
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+}
+
+.setup-duplicate__message {
+  margin: 0;
+  color: var(--text);
+}
+
+.setup-duplicate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  .link-button {
+    margin-bottom: 0;
+  }
 }
 
 /* ----- Partie ----- */
@@ -907,7 +1010,71 @@
   color: var(--text);
 }
 
-.result-ranking {
+.ranking-podium {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h3 {
+    margin: 8px 0 0;
+    font-size: 18px;
+  }
+}
+
+.ranking-podium__empty {
+  margin: 0;
+  color: var(--text);
+}
+
+.ranking-podium__podium {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.ranking-podium__podium-item {
+  flex: 1 1 160px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--social-bg);
+  text-align: center;
+
+  .ranking-podium__name {
+    flex: none;
+  }
+
+  .ranking-podium__badges {
+    justify-content: center;
+  }
+}
+
+.ranking-podium__podium-item--rank-1 {
+  padding-top: 24px;
+  padding-bottom: 24px;
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.ranking-podium__podium-item--rank-2 {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.ranking-podium__podium-item--winner {
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.ranking-podium__full {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -916,7 +1083,7 @@
   gap: 8px;
 }
 
-.result-ranking__row {
+.ranking-podium__full-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -926,25 +1093,31 @@
   background: var(--social-bg);
 }
 
-.result-ranking__row--winner {
+.ranking-podium__full-row--winner {
   border-color: var(--accent-border);
   background: var(--accent-bg);
 }
 
-.result-ranking__rank {
+.ranking-podium__rank {
   min-width: 40px;
   font-weight: 700;
   color: var(--text-h);
 }
 
-.result-ranking__name {
+.ranking-podium__name {
   flex: 1;
   font-weight: 600;
   color: var(--text-h);
 }
 
-.result-ranking__score {
+.ranking-podium__score {
   color: var(--text);
+}
+
+.ranking-podium__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .result-page__actions {

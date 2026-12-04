@@ -141,11 +141,12 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** enrichir le résultat et reprendre une partie interrompue.
 
-- `RankingPodium.tsx` (ex æquo mis en évidence, repli si joueur introuvable) et intégration dans `ResultPage.tsx`.
-- `ResumeMatchBanner.tsx` dans `GamesPage`.
-- Gérer le cas de plusieurs parties `in_progress` : une nouvelle partie ne doit pas masquer silencieusement une partie en cours (avertissement ou reprise proposée par la bannière).
+- `RankingPodium.tsx` : podium des trois premiers rangs puis classement complet, ex æquo mis en évidence et repli sur l'identifiant si le joueur est introuvable ; intégration dans `ResultPage.tsx`.
+- `ResumeMatchBanner.tsx` dans `GamesPage` : jusqu'aux **3 parties `in_progress` les plus récentes**, avec le jeu et le nombre de manches déjà jouées. La page d'historique complète est reportée à une version ultérieure.
+- `MatchRepository.findAllInProgress()` : liste des parties en cours triée de la plus récente à la plus ancienne, départage par `id`.
+- Détection des doublons au lancement : si une partie `in_progress` existe avec **le même jeu et le même ensemble de joueurs** (ordre indifférent), afficher un avertissement proposant « Reprendre la partie » ou « Démarrer quand même ». La détection considère toutes les parties en cours, pas seulement les 3 affichées.
 
-**Vérification :** fermer l'app en pleine partie, la rouvrir, et la bannière propose de reprendre. Démarrer une nouvelle partie alors qu'une partie est en cours affiche un comportement explicite.
+**Vérification :** fermer l'app en pleine partie, la rouvrir, et la bannière propose de reprendre. Démarrer une partie identique à une partie en cours affiche l'avertissement et les deux choix. Les tests restent limités aux hooks et au domaine.
 
 ---
 

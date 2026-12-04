@@ -4,6 +4,7 @@ import {
   addRound,
   createMatch,
   eliminateParticipant,
+  findInProgressDuplicate,
   finishMatch,
   updateRound,
 } from './matchRules';
@@ -454,6 +455,55 @@ describe('matchRules', () => {
       expect(() =>
         eliminateParticipant(abandoned, 'p3', '2026-12-01T20:11:00.000Z'),
       ).toThrow(/abandonnée/);
+    });
+  });
+
+  describe('findInProgressDuplicate', () => {
+    it('détecte le même jeu avec le même ensemble de joueurs, quel que soit l’ordre', () => {
+      const game = makeGame();
+      const match = makeMatch(game);
+
+      expect(
+        findInProgressDuplicate([match], game.id, ['p3', 'p1', 'p2']),
+      ).toBe(match);
+    });
+
+    it('ignore un autre jeu, un autre ensemble de joueurs ou une partie terminée', () => {
+      const game = makeGame();
+      const match = makeMatch(game);
+      const finished = finishMatch(match, '2026-12-01T20:10:00.000Z');
+
+      expect(
+        findInProgressDuplicate([match], 'other-game', ['p1', 'p2', 'p3']),
+      ).toBeNull();
+      expect(
+        findInProgressDuplicate([match], game.id, ['p1', 'p2']),
+      ).toBeNull();
+      expect(
+        findInProgressDuplicate([finished], game.id, ['p1', 'p2', 'p3']),
+      ).toBeNull();
+    });
+
+    it('retient la première partie correspondante de la liste reçue', () => {
+      const game = makeGame();
+      const older: Match = {
+        ...makeMatch(game),
+        id: 'older',
+        updated_at: '2026-12-01T20:00:00.000Z',
+      };
+      const recent: Match = {
+        ...makeMatch(game),
+        id: 'recent',
+        updated_at: '2026-12-01T21:00:00.000Z',
+      };
+
+      expect(
+        findInProgressDuplicate(
+          [recent, older],
+          game.id,
+          ['p1', 'p2', 'p3'],
+        )?.id,
+      ).toBe('recent');
     });
   });
 

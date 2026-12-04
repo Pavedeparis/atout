@@ -1,9 +1,7 @@
 # ADR 09 — Naviguer par état local, sans routeur
 
-à revérifier
-
 ## Statut
-Accepté pour la V10.
+Accepté pour la V10, étendu en V11, V12 et V13.
 
 ## Contexte
 La V10 introduit la première navigation réelle : une bibliothèque de jeux et une fiche jeu. Le parcours est encore court (deux écrans), mais il faut choisir comment passer de l'un à l'autre. Trois options existent : ajouter une bibliothèque de routage (React Router, TanStack Router), utiliser l'URL directement, ou conserver l'écran courant dans un état React local.
@@ -16,12 +14,15 @@ La navigation entre les pages est portée par un **état React local** dans `App
 ```ts
 type Screen =
   | { name: 'library' }
-  | { name: 'detail'; gameId: string };
+  | { name: 'detail'; gameId: string }
+  | { name: 'setup'; gameId: string }
+  | { name: 'match'; matchId: string }
+  | { name: 'result'; matchId: string };
 ```
 
-- L'état ne stocke que l'**identifiant** du jeu sélectionné, jamais l'objet `Game` : la fiche le résout à nouveau via `useGames().getGameById`, ce qui évite de conserver une copie périmée.
-- L'union interdit l'état incohérent « fiche sans identifiant ».
-- Les pages reçoivent des callbacks (`onOpenGame`, `onBack`) et ne connaissent ni le routeur ni l'état global.
+- L'état ne stocke que l'**identifiant** du jeu ou de la partie sélectionnée, jamais l'objet `Game` ou `Match` : les pages le résolvent à nouveau via leurs hooks, ce qui évite de conserver une copie périmée.
+- L'union interdit les états incohérents « fiche sans identifiant » ou « partie sans identifiant ».
+- Les pages reçoivent des callbacks (`onOpenGame`, `onBack`, `onResumeMatch`, etc.) et ne connaissent ni le routeur ni l'état global.
 - `App.tsx` ne contient aucune logique métier ni accès direct aux repositories.
 
 ## Conséquences

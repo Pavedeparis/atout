@@ -30,6 +30,7 @@ function App() {
       {screen.name === 'library' && (
         <GamesPage
           onOpenGame={(gameId) => setScreen({ name: 'detail', gameId })}
+          onResumeMatch={(matchId) => setScreen({ name: 'match', matchId })}
         />
       )}
 
