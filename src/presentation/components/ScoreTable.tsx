@@ -1,6 +1,12 @@
-import { useId } from 'react';
-import type { Game, Match, Player } from '../../domain/entities';
+import { useEffect, useId, useRef, useState } from 'react';
+import type {
+  Game,
+  Match,
+  Player,
+  RoundInput as RoundInputPayload,
+} from '../../domain/entities';
 import { computeRoundScores } from '../../domain/rules/scoringRules';
+import { RoundInput } from './RoundInput';
 
 export interface ScoreTableProps {
   game: Game;
@@ -9,15 +15,30 @@ export interface ScoreTableProps {
   players: readonly Player[];
   /** Totaux déjà calculés par `useMatch` (`computeTotals`). */
   totals: Readonly<Record<string, number>>;
+  /**
+   * Modifie une manche existante. L'action n'est proposée que pour une partie
+   * `in_progress` ; sans callback, le tableau reste en lecture seule.
+   */
+  onEditRound?: (position: number, input: RoundInputPayload) => boolean;
 }
 
 /**
  * Tableau des scores : une colonne par participant, une ligne par manche et
  * une ligne « Total ». Le composant ne calcule aucun total : il reçoit ceux du
  * hook et se contente de recalculer le détail de chaque manche via le domaine.
+ * Une manche peut être corrigée depuis sa ligne via `onEditRound`.
  */
-export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
+export function ScoreTable({
+  game,
+  match,
+  players,
+  totals,
+  onEditRound,
+}: ScoreTableProps) {
   const titleId = useId();
+  const [editingPosition, setEditingPosition] = useState<number | null>(null);
+  const editButtonRefs = useRef(new Map<number, HTMLButtonElement>());
+  const focusAfterEdit = useRef<number | null>(null);
   const playerIds = players.map((player) => player.id);
   const orderedRounds = [...match.rounds].sort(
     (a, b) => a.position - b.position,
@@ -28,6 +49,46 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
       participant,
     ]),
   );
+  const canEdit = match.status === 'in_progress' && onEditRound !== undefined;
+  const editingRound =
+    editingPosition === null
+      ? null
+      : (orderedRounds.find((round) => round.position === editingPosition) ??
+        null);
+
+  useEffect(() => {
+    if (editingPosition !== null) {
+      return;
+    }
+
+    const position = focusAfterEdit.current;
+    if (position === null) {
+      return;
+    }
+
+    focusAfterEdit.current = null;
+    editButtonRefs.current.get(position)?.focus();
+  }, [editingPosition]);
+
+  function closeEditor(returnFocusTo: number | null) {
+    focusAfterEdit.current = returnFocusTo;
+    setEditingPosition(null);
+  }
+
+  function handleEditSubmit(
+    position: number,
+    input: RoundInputPayload,
+  ): boolean {
+    if (!onEditRound) {
+      return false;
+    }
+
+    const saved = onEditRound(position, input);
+    if (saved) {
+      closeEditor(position);
+    }
+    return saved;
+  }
 
   if (players.length === 0) {
     return (
@@ -41,6 +102,22 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
   return (
     <section className="score-table-section" aria-labelledby={titleId}>
       <h2 id={titleId}>Scores</h2>
+
+      {editingRound && canEdit && (
+        <RoundInput
+          key={`edit-round-${editingRound.position}`}
+          game={game}
+          players={players}
+          initialInput={editingRound.input}
+          title={`Modifier la manche ${editingRound.position}`}
+          submitLabel="Enregistrer la manche"
+          autoFocus
+          onCancel={() => closeEditor(editingRound.position)}
+          onSubmit={(input) =>
+            handleEditSubmit(editingRound.position, input)
+          }
+        />
+      )}
 
       <div className="score-table-wrapper">
         <table className="score-table">
@@ -64,6 +141,7 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
                   </th>
                 );
               })}
+              {canEdit && <th scope="col">Actions</th>}
             </tr>
           </thead>
 
@@ -72,7 +150,7 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
               <tr>
                 <td
                   className="score-table__empty"
-                  colSpan={players.length + 1}
+                  colSpan={players.length + (canEdit ? 2 : 1)}
                 >
                   Aucune manche jouée pour le moment.
                 </td>
@@ -92,6 +170,25 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
                   {players.map((player) => (
                     <td key={player.id}>{scores[player.id] ?? 0}</td>
                   ))}
+                  {canEdit && (
+                    <td>
+                      <button
+                        type="button"
+                        className="button button--secondary score-table__edit"
+                        aria-label={`Modifier la manche ${round.position}`}
+                        ref={(node) => {
+                          if (node) {
+                            editButtonRefs.current.set(round.position, node);
+                          } else {
+                            editButtonRefs.current.delete(round.position);
+                          }
+                        }}
+                        onClick={() => setEditingPosition(round.position)}
+                      >
+                        Modifier
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -103,6 +200,7 @@ export function ScoreTable({ game, match, players, totals }: ScoreTableProps) {
               {players.map((player) => (
                 <td key={player.id}>{totals[player.id] ?? 0}</td>
               ))}
+              {canEdit && <td aria-hidden="true" />}
             </tr>
           </tfoot>
         </table>

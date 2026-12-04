@@ -154,14 +154,19 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** passer les « spécifications additionnelles » du récapitulatif.
 
-- Modification d'une manche depuis `ScoreTable`.
-- Accessibilité clavier des cartes et boutons, messages d'erreur clairs.
-- Statuts `paused` et `abandoned` prévus dans les types (non exposés dans l'UI).
+- Modification d'une manche depuis `ScoreTable` : bouton « Modifier » sur chaque ligne d'une partie `in_progress`, panneau `RoundInput` prérempli avec la manche, boutons « Enregistrer la manche » et « Annuler ». Le panneau se ferme après une sauvegarde réussie et rend le focus au bouton d'origine ; en cas d'échec, la saisie est conservée et l'erreur reste affichée.
+- `RoundInput` accepte désormais `initialInput`, `title`, `submitLabel`, `autoFocus` et `onCancel`, ce qui permet de le réutiliser pour la création et la correction sans dupliquer le formulaire.
+- Accessibilité clavier : boutons natifs, libellé explicite sur chaque action de modification, focus initial sur le premier champ du panneau et retour de focus à la fermeture. Les messages d'erreur restent exposés via `role="alert"` et les styles `:focus-visible` existants.
+- Messages d'erreur clairs : `presentation/errorMessages.ts` remplace les identifiants techniques de joueurs et de critères par leurs noms ou libellés dans `MatchPage` et `MatchSetupPage`.
+- Statuts `paused` et `abandoned` prévus dans les types mais toujours non exposés dans l'UI : aucune action de pause, de reprise ou d'abandon n'est ajoutée.
+- Tests : ajout de `ScoreTable.test.tsx` (préremplissage, sauvegarde, annulation, focus, lecture seule) et de `errorMessages.test.ts`.
+
+**Vérification :** `npx tsc -b --noEmit`, `npm run lint`, `npx vitest run` (17 fichiers, 153 tests) et `npm run build` passent. La modification d'une manche recalcule les totaux et peut déclencher la fin automatique de la partie. Les 4 modes de comptage et la reprise après fermeture restent à valider manuellement.
 
 **Checklist de sortie :**
 
-- [ ] `tsc --noEmit` sans erreur
-- [ ] `vitest run` entièrement vert
-- [ ] les 4 modes de comptage joués de bout en bout
-- [ ] reprise après fermeture OK
-- [ ] aucune logique métier dans `App.tsx` ni dans les composants
+- [x] `tsc --noEmit` sans erreur
+- [x] `vitest run` entièrement vert
+- [ ] les 4 modes de comptage joués de bout en bout (vérification manuelle restante)
+- [ ] reprise après fermeture OK (vérification manuelle restante)
+- [x] aucune logique métier dans `App.tsx` ni dans les composants

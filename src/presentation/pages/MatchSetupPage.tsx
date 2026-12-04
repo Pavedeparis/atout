@@ -8,6 +8,7 @@ import { usePlayers } from '../hooks/usePlayers';
 import { useMatch } from '../hooks/useMatch';
 import { useInProgressMatches } from '../hooks/useInProgressMatches';
 import { PlayerSelector } from '../components/PlayerSelector';
+import { formatMatchError } from '../errorMessages';
 import { formatRounds } from '../gameLabels';
 
 export interface MatchSetupPageProps {
@@ -229,7 +230,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
           )}
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {formatMatchError(error, players, game)}
             </p>
           )}
 

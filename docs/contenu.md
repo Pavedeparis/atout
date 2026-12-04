@@ -4,8 +4,8 @@ Ce document décrit l'état réel du projet, et non l'état souhaité. Il se lit
 
 | État | Signification |
 |---|---|
-| **Implémenté** | écrit et testé (V1–V13 ; V1–V12 commités) |
-| **À venir** | V14 et au-delà |
+| **Implémenté** | écrit et testé (V1–V14 ; V1–V12 commités, V13–V14 en cours de revue) |
+| **À venir** | V15 et au-delà |
 
 ## Sommaire
 
@@ -36,7 +36,7 @@ Le projet suit une architecture en couches avec TypeScript, inspirée de l'archi
 * **`infrastructure/`** : accès aux données statiques (`games.json`) et persistance concrète (`localStorage`).
 * **`presentation/`** : état côté interface (`hooks/`), composants réutilisables (`components/`) et écrans (`pages/`).
 * **`container.ts`** : point unique d'assemblage des dépendances concrètes.
-* **`App.tsx`** : navigation locale entre les écrans (V13 : `library`, `detail`, `setup`, `match`, `result`).
+* **`App.tsx`** : navigation locale entre les écrans (V14 : `library`, `detail`, `setup`, `match`, `result`).
 
 ```text
 presentation ──▶ domain ◀── infrastructure
@@ -68,12 +68,13 @@ src/
 ├── presentation/
 │   ├── hooks/{useGames,usePlayers,useMatch,useInProgressMatches}.ts (+ tests)  Implémenté (V9, V13)
 │   ├── gameLabels.ts                                          Implémenté (V10, V12)
+│   ├── errorMessages.ts (+ test)                              Implémenté (V14)
 │   ├── components/
 │   │   ├── GameCard.tsx (+ test)                              Implémenté (V10)
 │   │   ├── PlayerSelector.tsx                                 Implémenté (V11)
 │   │   ├── GameRulesContent.tsx                               Implémenté (V12)
-│   │   ├── RoundInput.tsx                                     Implémenté (V12)
-│   │   ├── ScoreTable.tsx                                     Implémenté (V12)
+│   │   ├── RoundInput.tsx                                     Implémenté (V12, V14)
+│   │   ├── ScoreTable.tsx (+ test)                            Implémenté (V12, V14)
 │   │   ├── RulesModal.tsx                                     Implémenté (V12)
 │   │   ├── RankingPodium.tsx                                  Implémenté (V13)
 │   │   ├── ResumeMatchBanner.tsx                              Implémenté (V13)
@@ -81,12 +82,12 @@ src/
 │   └── pages/
 │       ├── GamesPage.tsx                                      Implémenté (V10, V13)
 │       ├── GameDetailPage.tsx                                 Implémenté (V10, V11, V12)
-│       ├── MatchSetupPage.tsx                                 Implémenté (V11, V13)
-│       ├── MatchPage.tsx                                      Implémenté (V11, V12)
+│       ├── MatchSetupPage.tsx                                 Implémenté (V11, V13, V14)
+│       ├── MatchPage.tsx                                      Implémenté (V11, V12, V14)
 │       └── ResultPage.tsx                                     Implémenté (V12, V13)
 ├── container.ts                                               Implémenté (V8)
 ├── setupTests.ts                                              Branché dans Vitest (V9)
-├── App.tsx (+ test)                                           Implémenté (V10, V11, V12, V13)
+├── App.tsx (+ test)                                           Implémenté (V10, V11, V12, V13, V14)
 ```
 
 `Button.jsx` reste un placeholder vide, conservé volontairement et inutilisé. La fiche jeu est portée par `GameDetailPage.tsx`, qui partage désormais le rendu des règles avec `RulesModal` via `GameRulesContent.tsx`.
@@ -488,9 +489,9 @@ getContainer(): Container   // singleton paresseux pour l'application
 - **Vérification :** les trois repositories sont instanciés et partagent le même stockage ; `gameRepository.findAll()` renvoie 4 jeux ; un faux stockage suffit à construire un conteneur complet.
 - **Spécifications :** faciliter le remplacement ou l'ajout d'une source de données (API ou autre stockage) dans les versions ultérieures.
 
-## 7. La présentation — V9 à V13
+## 7. La présentation — V9 à V14
 
-Les hooks de la V9 et les tranches verticales des V10, V11, V12 et V13 sont implémentés (`GameCard`, `GamesPage`, `GameDetailPage`, `PlayerSelector`, `MatchSetupPage`, `GameRulesContent`, `RoundInput`, `ScoreTable`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage`, `ResultPage`, `App`). `Button.jsx` reste un placeholder vide, conservé mais inutilisé. `MatchPage` est complète : saisie des manches, tableau des scores, modale de règles, éliminations et fin de partie. `ResultPage` s'appuie sur `RankingPodium` et `GamesPage` affiche les parties en cours récentes via `ResumeMatchBanner`.
+Les hooks de la V9 et les tranches verticales des V10 à V14 sont implémentés (`GameCard`, `GamesPage`, `GameDetailPage`, `PlayerSelector`, `MatchSetupPage`, `GameRulesContent`, `RoundInput`, `ScoreTable`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage`, `ResultPage`, `App`). `Button.jsx` reste un placeholder vide, conservé mais inutilisé. `MatchPage` est complète : saisie et correction des manches, tableau des scores, modale de règles, éliminations et fin de partie. `ResultPage` s'appuie sur `RankingPodium` et `GamesPage` affiche les parties en cours récentes via `ResumeMatchBanner`. `errorMessages.ts` humanise les erreurs du domaine avant affichage.
 
 Le principe est constant : les composants et les pages ne contiennent aucune règle. Ils affichent, ils collectent une saisie, ils appellent un hook. Si un calcul de score apparaît dans un composant, c'est que la conception a été enfreinte.
 
@@ -539,8 +540,8 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 | `GameRulesContent` | rendu partagé des règles et critères | `{ game }` |
 | `RulesModal` | règles et critères en modale | `{ game, isOpen, onClose }` |
 | `PlayerSelector` | sélection et création de joueurs | `{ players, selectedIds, min, max, onTogglePlayer, onAddPlayer }` |
-| `RoundInput` | formulaire adapté au mode de comptage | `{ game, players, activePlayerIds?, disabled?, onSubmit }` |
-| `ScoreTable` | manches, scores par manche, totaux | `{ game, match, players, totals }` |
+| `RoundInput` | formulaire adapté au mode de comptage, création ou correction | `{ game, players, activePlayerIds?, disabled?, initialInput?, title?, submitLabel?, autoFocus?, onCancel?, onSubmit }` |
+| `ScoreTable` | manches, scores par manche, totaux et correction | `{ game, match, players, totals, onEditRound? }` |
 | `RankingPodium` | podium et classement final, ex æquo, vainqueurs | `{ standings, players }` |
 | `ResumeMatchBanner` | reprise des parties en cours récentes | `{ matches, onResume }` |
 
@@ -569,17 +570,22 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 - **Vérification :** le compteur de sélection et les bornes s'affichent correctement.
 
 **`RoundInput`**
-- **Contexte :** fournir une interface de saisie adaptée au type de comptage du jeu sans dupliquer l'écran de partie.
-- **Entrée / Sortie :** `{ game: Game; players: Player[]; activePlayerIds?: readonly string[]; disabled?: boolean; onSubmit: (input: RoundInput) => boolean }` → formulaire émettant un `RoundInput` typé ; le formulaire n'est réinitialisé que si `onSubmit` renvoie `true`.
-- **Contraintes :** produire un payload conforme au `scoring_kind` ; en mode `winner`, ne proposer que les joueurs actifs ; en mode `criteria`, afficher un tableau joueurs × critères (cases à cocher pour `each`, champs numériques pour `most` et `per_unit`) ; traiter un champ numérique vide comme une valeur manquante (`NaN`) plutôt que `0` ; ne pas effectuer de calcul de score ; convertir les saisies avec `Number(...)`.
-- **Vérification :** la forme de l'objet passé à `onSubmit` correspond au mode, et une saisie refusée n'est pas effacée.
+- **Contexte :** fournir une interface de saisie adaptée au type de comptage du jeu, réutilisable pour ajouter ou corriger une manche sans dupliquer l'écran de partie.
+- **Entrée / Sortie :** `{ game: Game; players: Player[]; activePlayerIds?: readonly string[]; disabled?: boolean; initialInput?: RoundInput | null; title?: string; submitLabel?: string; autoFocus?: boolean; onCancel?: () => void; onSubmit: (input: RoundInput) => boolean }` → formulaire émettant un `RoundInput` typé ; le formulaire n'est réinitialisé que si `onSubmit` renvoie `true`.
+- **Contraintes :** produire un payload conforme au `scoring_kind` ; préremplir les champs depuis `initialInput` selon le mode ; le parent change la `key` pour charger une autre manche ; en mode `winner`, ne proposer que les joueurs actifs lors d'une création ; en mode `criteria`, afficher un tableau joueurs × critères (cases à cocher pour `each`, champs numériques pour `most` et `per_unit`) ; traiter un champ numérique vide comme une valeur manquante (`NaN`) plutôt que `0` ; ne pas effectuer de calcul de score ; convertir les saisies avec `Number(...)` ; avec `autoFocus`, placer le focus sur le premier champ ; afficher « Annuler » seulement si `onCancel` est fourni.
+- **Vérification :** la forme de l'objet passé à `onSubmit` correspond au mode, une saisie refusée n'est pas effacée, et une manche existante est préremplie correctement.
 
 **`ScoreTable`**
-- **Contexte :** donner une vision claire de l'évolution des scores manche par manche et des totaux cumulés.
-- **Entrée / Sortie :** `{ game: Game; match: Match; players: Player[]; totals: Record<string, number> }` → tableau avec les participants en colonnes, les manches en lignes et un `<tfoot>` « Total ».
-- **Contraintes :** utiliser `computeRoundScores` pour les points de chaque manche et `totals` pour la ligne récapitulative ; trier les manches par `position` ; signaler les participants éliminés ; repli sur `player_id` si le joueur n'est pas trouvé ; aucun calcul de total dans le composant.
-- **Vérification :** chaque manche de `match.rounds` et chaque participant apparaît dans le tableau, avec la ligne « Total ».
-- **Spécifications :** la modification d'une manche est prévue en V14.
+- **Contexte :** donner une vision claire de l'évolution des scores manche par manche et des totaux cumulés, tout en permettant de corriger une manche.
+- **Entrée / Sortie :** `{ game: Game; match: Match; players: Player[]; totals: Record<string, number>; onEditRound?: (position: number, input: RoundInput) => boolean }` → tableau avec les participants en colonnes, les manches en lignes, un `<tfoot>` « Total » et, pour une partie `in_progress`, une action « Modifier » par manche.
+- **Contraintes :** utiliser `computeRoundScores` pour les points de chaque manche et `totals` pour la ligne récapitulative ; trier les manches par `position` ; signaler les participants éliminés ; repli sur `player_id` si le joueur n'est pas trouvé ; aucun calcul de total dans le composant ; n'afficher l'édition que si `match.status === 'in_progress'` et que `onEditRound` est fourni ; ouvrir un `RoundInput` prérempli, le fermer après succès et rendre le focus au bouton d'origine ; laisser le panneau ouvert et la saisie intacte en cas d'échec.
+- **Vérification :** chaque manche de `match.rounds` et chaque participant apparaît dans le tableau, avec la ligne « Total » ; une manche est préremplie, corrigée puis refermée ; l'annulation ne modifie rien et rend le focus ; une partie terminée reste en lecture seule.
+
+**`errorMessages.ts`**
+- **Contexte :** rendre les messages d'erreur du domaine compréhensibles pour le joueur.
+- **Entrée / Sortie :** `formatMatchError(message, players, game)` → message où les identifiants entre guillemets sont remplacés par les noms de joueurs et les libellés de critères.
+- **Contraintes :** ne modifier que les identifiants connus ; laisser le message inchangé si aucun remplacement n'est possible ; rester sans logique métier et sans accès aux repositories.
+- **Vérification :** un message contenant `"p1"` et `"tricks"` affiche le nom du joueur et le libellé du critère ; un message générique reste identique.
 
 **`RankingPodium`**
 - **Contexte :** restituer lisiblement l'issue d'une partie terminée.
@@ -626,8 +632,8 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 **`MatchPage`**
 - **Contexte :** offrir l'écran principal de jeu où s'enchaînent la saisie des manches, la mise à jour des scores, l'accès aux règles et la fin de partie.
 - **Entrée / Sortie :** `{ matchId: string; onBack: () => void; onFinish: (matchId: string) => void }` → page assemblant `ScoreTable`, `RoundInput`, `RulesModal`, la section d'éliminations et les actions de fin.
-- **Contraintes :** construire la liste des participants depuis `match.participants` triés par `seat`, avec repli sur `player_id` pour les noms ; déléguer l'état et la sauvegarde à `useMatch` ; gérer un `matchId` introuvable ; ne dupliquer aucune règle de score ; n'appeler `onFinish` que sur une transition `in_progress → finished`, pas au montage d'une partie déjà terminée ; proposer « Terminer la partie » via `endMatchManually` ; en mode `winner`, ne proposer que les joueurs actifs.
-- **Vérification :** une manche validée met à jour `ScoreTable` ; les éliminations de la Bataille corse finissent la partie ; la fin automatique et la fin manuelle ouvrent `ResultPage` ; ouvrir puis fermer les règles conserve la saisie en cours.
+- **Contraintes :** construire la liste des participants depuis `match.participants` triés par `seat`, avec repli sur `player_id` pour les noms ; déléguer l'état et la sauvegarde à `useMatch` ; gérer un `matchId` introuvable ; ne dupliquer aucune règle de score ; n'appeler `onFinish` que sur une transition `in_progress → finished`, pas au montage d'une partie déjà terminée ; proposer « Terminer la partie » via `endMatchManually` ; en mode `winner`, ne proposer que les joueurs actifs ; transmettre `editRound` à `ScoreTable` et humaniser l'erreur via `formatMatchError` avant de l'afficher dans `role="alert"`.
+- **Vérification :** une manche validée ou corrigée met à jour `ScoreTable` et les totaux ; une correction invalide affiche le nom du joueur concerné ; les éliminations de la Bataille corse finissent la partie ; la fin automatique et la fin manuelle ouvrent `ResultPage` ; ouvrir puis fermer les règles conserve la saisie en cours.
 
 **`ResultPage`**
 - **Contexte :** présenter le résultat final d'une partie terminée et proposer une suite de parcours.
@@ -635,7 +641,7 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 - **Contraintes :** s'appuyer sur `computeMatchRanking` via `useMatch` ; gérer un `matchId` introuvable avec un retour sûr vers la bibliothèque ; déléguer le rendu du podium et du classement à `RankingPodium`.
 - **Vérification :** le podium et le classement final s'affichent pour une partie existante ; `Rejouer` relance la préparation et `Retour` revient à la bibliothèque.
 
-### 7.4 `App.tsx` — Implémenté (V10, V11, V12, V13)
+### 7.4 `App.tsx` — Implémenté (V10, V11, V12, V13, V14)
 
 - **Contexte :** orchestrer la navigation entre les différentes pages du MVP.
 - **Entrée / Sortie :** état local de navigation (`Screen`) et événements émis par les pages → rendu JSX de la page active.
@@ -656,10 +662,10 @@ npm run lint
 | Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
 | Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
 | Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
-| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers`, `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle), `useInProgressMatches` (ordre et jeu introuvable) |
-| Présentation | `GameCard`, `App` (`*.test.tsx`) | jsdom | rendu de carte et parcours V10 ; aucune page V11/V12/V13 ne reçoit de test dédié |
+| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers`, `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle, correction de manche), `useInProgressMatches` (ordre et jeu introuvable) |
+| Présentation | `GameCard`, `ScoreTable`, `errorMessages`, `App` (`*.test.tsx`) | jsdom | rendu de carte, édition d'une manche (préremplissage, sauvegarde, annulation, focus, lecture seule), humanisation des erreurs et parcours V10 ; aucune page V11/V12/V13/V14 ne reçoit de test dédié |
 
-La V13 compte 143 tests. Conformément à la décision de version, les composants `RoundInput`, `ScoreTable`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage` et `ResultPage` ne reçoivent pas de test dédié : la vérification des 4 jeux et des parcours de reprise reste manuelle, et les règles sont couvertes par les tests du domaine, du stockage et des hooks.
+La V14 compte 153 tests. Conformément à la décision de version, `ScoreTable` reçoit un test ciblé pour la modification de manche ; `RoundInput`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage` et `ResultPage` restent sans test dédié. La vérification des 4 jeux et des parcours de reprise reste manuelle, et les règles sont couvertes par les tests du domaine, du stockage et des hooks.
 
 `setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
 
@@ -671,9 +677,9 @@ La V13 compte 143 tests. Conformément à la décision de version, les composant
 | Préfixe `atout:v1:` sans migration | un passage en `v2` repart du repli | migration à écrire le jour venu |
 | Lecture des parties/joueurs peu validée | un JSON valide mais malformé peut passer | garde de forme minimale, à renforcer |
 | Échec d'écriture silencieux pour l'utilisateur | perte possible de la dernière sauvegarde | à signaler lorsque l'interface existera |
-| Navigation sans URL (ADR09) | rechargement sur la fiche → bibliothèque ; recherche perdue au retour | acceptable pour la V13 |
-| Tests de présentation limités | les pages et composants V11/V12/V13 ne sont pas couverts automatiquement | vérification manuelle des 4 jeux et des parcours de reprise ; décision de version |
-| Historique des parties reporté | seules les 3 parties en cours les plus récentes sont accessibles depuis la bannière ; les autres restent en attente de la page d'historique | acceptable pour la V13, à traiter avec US19 |
+| Navigation sans URL (ADR09) | rechargement sur la fiche → bibliothèque ; recherche perdue au retour | acceptable pour la V14 |
+| Tests de présentation limités | les pages et composants V11 à V14 ne sont pas tous couverts automatiquement | vérification manuelle des 4 jeux et des parcours de reprise ; décision de version |
+| Historique des parties reporté | seules les 3 parties en cours les plus récentes sont accessibles depuis la bannière ; les autres restent en attente de la page d'historique | acceptable pour la V14, à traiter avec US19 |
 | Dérive documentaire | le code et les docs divergent | mise à jour à chaque version |
 
 ## 10. Glossaire

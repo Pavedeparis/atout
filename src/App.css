@@ -733,6 +733,11 @@
   font-style: italic;
 }
 
+.score-table__edit {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
 /* ----- Badges ----- */
 
 .badge {

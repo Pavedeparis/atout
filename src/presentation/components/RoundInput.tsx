@@ -1,9 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type {
+  CriteriaRoundInput,
   Game,
   Player,
   RoundInput as RoundInputPayload,
+  WinnerRoundInput,
 } from '../../domain/entities';
 import { resolveRankLabel } from '../../domain/rules/scoringRules';
 import { ATTRIBUTION_LABELS, formatPoints } from '../gameLabels';
@@ -15,6 +17,19 @@ export interface RoundInputProps {
   /** Identifiants encore actifs, utilisé pour filtrer les vainqueurs possibles. */
   activePlayerIds?: readonly string[];
   disabled?: boolean;
+  /**
+   * Manche existante à préremplir. Le parent doit changer la `key` du
+   * composant pour charger une autre manche.
+   */
+  initialInput?: RoundInputPayload | null;
+  /** Titre de la section ; « Nouvelle manche » par défaut. */
+  title?: string;
+  /** Libellé du bouton de validation ; « Valider la manche » par défaut. */
+  submitLabel?: string;
+  /** Place le focus sur le premier champ au montage. */
+  autoFocus?: boolean;
+  /** Affiche un bouton « Annuler » lorsque fourni. */
+  onCancel?: () => void;
   /**
    * Renvoie `true` lorsque la manche a été acceptée : le formulaire est alors
    * réinitialisé. En cas d'échec, la saisie est conservée pour correction.
@@ -30,6 +45,79 @@ function toNumber(value: string | undefined): number {
   return trimmed === '' ? Number.NaN : Number(trimmed);
 }
 
+function initialFieldValues(
+  game: Game,
+  players: readonly Player[],
+  initialInput: RoundInputPayload | null | undefined,
+): FieldValues {
+  if (
+    !initialInput ||
+    (game.scoring_kind !== 'points' && game.scoring_kind !== 'hierarchy')
+  ) {
+    return {};
+  }
+
+  const input = initialInput as Record<string, number>;
+  const values: FieldValues = {};
+
+  for (const player of players) {
+    const value = input[player.id];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      values[player.id] = String(value);
+    }
+  }
+
+  return values;
+}
+
+function initialCriteriaValues(
+  game: Game,
+  players: readonly Player[],
+  initialInput: RoundInputPayload | null | undefined,
+): CriteriaValues {
+  if (!initialInput || game.scoring_kind !== 'criteria') {
+    return {};
+  }
+
+  const input = initialInput as CriteriaRoundInput;
+  const values: CriteriaValues = {};
+
+  for (const player of players) {
+    const playerValues = input[player.id];
+    if (!playerValues) {
+      continue;
+    }
+
+    const next: Record<string, string | boolean> = {};
+    for (const criterion of game.criteria ?? []) {
+      const value = playerValues[criterion.id];
+
+      if (criterion.attribution === 'each') {
+        next[criterion.id] = value === true;
+      } else if (typeof value === 'number' && Number.isFinite(value)) {
+        next[criterion.id] = String(value);
+      } else {
+        next[criterion.id] = '0';
+      }
+    }
+    values[player.id] = next;
+  }
+
+  return values;
+}
+
+function initialWinnerId(
+  game: Game,
+  initialInput: RoundInputPayload | null | undefined,
+): string {
+  if (!initialInput || game.scoring_kind !== 'winner') {
+    return '';
+  }
+
+  const winnerId = (initialInput as WinnerRoundInput).winner_id;
+  return typeof winnerId === 'string' ? winnerId : '';
+}
+
 /**
  * Formulaire de saisie d'une manche, adapté au mode de comptage du jeu.
  * Le composant construit uniquement le payload ; la validation et le calcul
@@ -40,13 +128,36 @@ export function RoundInput({
   players,
   activePlayerIds,
   disabled = false,
+  initialInput,
+  title = 'Nouvelle manche',
+  submitLabel = 'Valider la manche',
+  autoFocus = false,
+  onCancel,
   onSubmit,
 }: RoundInputProps) {
-  const [values, setValues] = useState<FieldValues>({});
-  const [criteriaValues, setCriteriaValues] = useState<CriteriaValues>({});
-  const [winnerId, setWinnerId] = useState('');
+  const [values, setValues] = useState<FieldValues>(() =>
+    initialFieldValues(game, players, initialInput),
+  );
+  const [criteriaValues, setCriteriaValues] = useState<CriteriaValues>(() =>
+    initialCriteriaValues(game, players, initialInput),
+  );
+  const [winnerId, setWinnerId] = useState(() =>
+    initialWinnerId(game, initialInput),
+  );
   const titleId = useId();
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
+
+    const firstField = formRef.current?.querySelector<HTMLElement>(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
+    firstField?.focus();
+  }, [autoFocus]);
 
   const winnerPlayers = useMemo(
     () =>
@@ -142,7 +253,7 @@ export function RoundInput({
   if (players.length === 0) {
     return (
       <section className="round-input" aria-labelledby={titleId}>
-        <h2 id={titleId}>Nouvelle manche</h2>
+        <h2 id={titleId}>{title}</h2>
         <p className="rules__empty">Aucun participant disponible.</p>
       </section>
     );
@@ -150,9 +261,13 @@ export function RoundInput({
 
   return (
     <section className="round-input" aria-labelledby={titleId}>
-      <h2 id={titleId}>Nouvelle manche</h2>
+      <h2 id={titleId}>{title}</h2>
 
-      <form className="round-input__form" onSubmit={handleSubmit}>
+      <form
+        ref={formRef}
+        className="round-input__form"
+        onSubmit={handleSubmit}
+      >
         {(game.scoring_kind === 'points' ||
           game.scoring_kind === 'hierarchy') && (
           <ul className="round-input__players">
@@ -319,8 +434,17 @@ export function RoundInput({
             className="button button--primary"
             disabled={disabled}
           >
-            Valider la manche
+            {submitLabel}
           </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={onCancel}
+            >
+              Annuler
+            </button>
+          )}
         </div>
       </form>
     </section>

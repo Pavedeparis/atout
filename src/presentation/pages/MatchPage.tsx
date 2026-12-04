@@ -5,6 +5,7 @@ import { usePlayers } from '../hooks/usePlayers';
 import { ScoreTable } from '../components/ScoreTable';
 import { RoundInput } from '../components/RoundInput';
 import { RulesModal } from '../components/RulesModal';
+import { formatMatchError } from '../errorMessages';
 import { formatRounds } from '../gameLabels';
 
 export interface MatchPageProps {
@@ -32,6 +33,7 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
     totals,
     error,
     submitRound,
+    editRound,
     eliminatePlayer,
     endMatchManually,
   } = useMatch({ matchId });
@@ -99,6 +101,9 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
   }
 
   const isInProgress = match.status === 'in_progress';
+  const errorMessage = error
+    ? formatMatchError(error, matchPlayers, game)
+    : null;
   const eliminationEnabled =
     game.ranking_mode === 'elimination' ||
     game.end_condition === 'last_active_player';
@@ -135,9 +140,9 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
         </p>
       </header>
 
-      {error && (
+      {errorMessage && (
         <p className="form-error" role="alert">
-          {error}
+          {errorMessage}
         </p>
       )}
 
@@ -146,6 +151,7 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
         match={match}
         players={matchPlayers}
         totals={totals}
+        onEditRound={editRound}
       />
 
       {isInProgress ? (
