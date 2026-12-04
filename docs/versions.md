@@ -122,23 +122,27 @@ Atout — Feuille de route de la V1 au MVP
 
 ## V12 — Tranche verticale 3 : jouer une partie
 
-**Objectif :** saisir des manches et voir les scores évoluer.
+**Objectif :** saisir des manches, voir les scores évoluer et boucler la fin de partie.
 
-- `RoundInput.tsx` (formulaire par `scoring_kind`, saisies converties avec `Number(...)`).
-- `ScoreTable.tsx` (manches + ligne des totaux), `RulesModal.tsx` (n'efface pas la saisie en cours).
-- `MatchPage.tsx` : compléter l'écran provisoire de la V11 avec `ScoreTable`, `RoundInput`, `RulesModal` et les actions de fin.
-- `App.tsx` : brancher `onFinish` de `MatchPage` sur le futur état `result`.
+- `GameRulesContent.tsx` : rendu partagé des règles et des critères, utilisé par la fiche et par la modale.
+- `RoundInput.tsx` : formulaire par `scoring_kind` (points, hiérarchie, critères joueurs × critères, vainqueur limité aux joueurs actifs) ; `onSubmit` renvoie un booléen et le formulaire n'est vidé qu'en cas de succès.
+- `ScoreTable.tsx` : manches en lignes, participants en colonnes, ligne `Total` ; le détail de chaque manche vient de `computeRoundScores`, les totaux de `useMatch`.
+- `RulesModal.tsx` : modale accessible (portail, `Échap`, clic sur l'arrière-plan, focus rendu au déclencheur) qui ne démonte pas la saisie en cours.
+- `MatchPage.tsx` : `ScoreTable`, `RoundInput`, `RulesModal`, éliminations pour la Bataille corse, fin automatique et bouton « Terminer la partie » (`endMatchManually`).
+- `ResultPage.tsx` : écran résultat minimal (classement, vainqueur, ex æquo, Rejouer, Retour) ; enrichi en V13.
+- `App.tsx` : état `result` ; `onFinish` de `MatchPage` ouvre le résultat, `onReplay` relance la préparation.
+- Tests limités aux hooks et au domaine : ajout d'un parcours Scopa par critères et score cible ; la vérification des 4 jeux reste manuelle.
 
-**Vérification :** tester les 4 jeux de bout en bout, ouvrir les règles en pleine saisie sans rien perdre, et vérifier que la fin automatique redirige.
+**Vérification :** tester les 4 jeux de bout en bout, ouvrir les règles en pleine saisie sans rien perdre, vérifier que la fin automatique et le bouton « Terminer la partie » mènent à l'écran résultat.
 
 ---
 
 ## V13 — Résultat et reprise
 
-**Objectif :** boucler le parcours.
+**Objectif :** enrichir le résultat et reprendre une partie interrompue.
 
-- `RankingPodium.tsx` (ex æquo mis en évidence, repli si joueur introuvable), `ResultPage.tsx` (Rejouer / Retour), `ResumeMatchBanner.tsx` dans `GamesPage`.
-- `App.tsx` : état `result` ajouté, parcours complet.
+- `RankingPodium.tsx` (ex æquo mis en évidence, repli si joueur introuvable) et intégration dans `ResultPage.tsx`.
+- `ResumeMatchBanner.tsx` dans `GamesPage`.
 - Gérer le cas de plusieurs parties `in_progress` : une nouvelle partie ne doit pas masquer silencieusement une partie en cours (avertissement ou reprise proposée par la bannière).
 
 **Vérification :** fermer l'app en pleine partie, la rouvrir, et la bannière propose de reprendre. Démarrer une nouvelle partie alors qu'une partie est en cours affiche un comportement explicite.
@@ -149,7 +153,7 @@ Atout — Feuille de route de la V1 au MVP
 
 **Objectif :** passer les « spécifications additionnelles » du récapitulatif.
 
-- Fin manuelle anticipée, modification d'une manche depuis `ScoreTable`.
+- Modification d'une manche depuis `ScoreTable`.
 - Accessibilité clavier des cartes et boutons, messages d'erreur clairs.
 - Statuts `paused` et `abandoned` prévus dans les types (non exposés dans l'UI).
 

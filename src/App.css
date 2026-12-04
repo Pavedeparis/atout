@@ -540,3 +540,416 @@
     border-bottom: none;
   }
 }
+
+/* ----- Tableau des scores ----- */
+
+.match-page__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.match-page > .form-error {
+  margin-bottom: 24px;
+}
+
+.score-table-section {
+  margin-bottom: 32px;
+
+  & > h2 {
+    margin-bottom: 16px;
+  }
+}
+
+.score-table-wrapper {
+  overflow-x: auto;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+
+  th,
+  td {
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  thead th {
+    font-weight: 600;
+    color: var(--text-h);
+    background: var(--social-bg);
+  }
+
+  tbody th,
+  tfoot th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  tfoot td {
+    font-weight: 700;
+    color: var(--text-h);
+    border-top: 2px solid var(--border);
+    border-bottom: none;
+  }
+}
+
+.score-table__caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.score-table__player {
+  display: block;
+}
+
+.score-table thead th .badge {
+  margin-top: 4px;
+}
+
+.score-table__empty {
+  text-align: center;
+  color: var(--text);
+  font-style: italic;
+}
+
+/* ----- Badges ----- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--social-bg);
+}
+
+.badge--eliminated {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.badge--winner {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+/* ----- Saisie d'une manche ----- */
+
+.round-input {
+  margin-bottom: 32px;
+
+  & > h2 {
+    margin-bottom: 16px;
+  }
+}
+
+.round-input__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.round-input__players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.round-input__player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-weight: 600;
+    color: var(--text-h);
+  }
+}
+
+.round-input input[type='number'],
+.round-input select {
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+}
+
+.round-input__winner {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+
+  legend {
+    padding: 0 6px;
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-h);
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+}
+
+.criteria-input-wrapper {
+  overflow-x: auto;
+}
+
+.criteria-input {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  thead th {
+    background: var(--social-bg);
+    color: var(--text-h);
+  }
+
+  thead th:first-child,
+  tbody th {
+    text-align: left;
+  }
+
+  tbody th {
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  input[type='number'] {
+    width: 72px;
+    text-align: center;
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+}
+
+.criteria-input__attribution {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.round-input__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ----- Éliminations et fin de partie ----- */
+
+.match-eliminations {
+  margin-bottom: 32px;
+
+  & > h2 {
+    margin-bottom: 12px;
+  }
+}
+
+.match-eliminations__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-actions,
+.match-finished {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--social-bg);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+/* ----- Modale des règles ----- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 48px);
+  margin: 24px 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+}
+
+.modal__close {
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.modal__body {
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+/* ----- Résultat ----- */
+
+.result-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.result-page__summary {
+  margin: 0;
+  color: var(--text);
+}
+
+.result-ranking {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-ranking__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--social-bg);
+}
+
+.result-ranking__row--winner {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.result-ranking__rank {
+  min-width: 40px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.result-ranking__name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.result-ranking__score {
+  color: var(--text);
+}
+
+.result-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}

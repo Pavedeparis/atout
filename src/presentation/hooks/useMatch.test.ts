@@ -534,4 +534,50 @@ describe('useMatch', () => {
     expect(edited).toBe(false);
     expect(hook.result.current.error ?? '').toContain('déjà terminée');
   });
+
+  it('termine une partie de Scopa quand les critères font atteindre la cible', () => {
+    const { hook } = setup();
+
+    act(() => {
+      hook.result.current.startNewMatch({
+        gameId: 'scopa',
+        playerIds: ['p1', 'p2'],
+      });
+    });
+
+    const roundInput = {
+      p1: {
+        'scopa-carte': 10,
+        'scopa-denari': 6,
+        'scopa-settebello': true,
+        'scopa-primiera': 10,
+        'scopa-scope': 0,
+      },
+      p2: {
+        'scopa-carte': 5,
+        'scopa-denari': 2,
+        'scopa-settebello': false,
+        'scopa-primiera': 4,
+        'scopa-scope': 0,
+      },
+    };
+
+    act(() => {
+      hook.result.current.submitRound(roundInput);
+    });
+    act(() => {
+      hook.result.current.submitRound(roundInput);
+    });
+
+    expect(hook.result.current.totals).toEqual({ p1: 8, p2: 0 });
+    expect(hook.result.current.match?.status).toBe('in_progress');
+
+    act(() => {
+      hook.result.current.submitRound(roundInput);
+    });
+
+    expect(hook.result.current.totals).toEqual({ p1: 12, p2: 0 });
+    expect(hook.result.current.match?.status).toBe('finished');
+    expect(hook.result.current.matchOver).toBe(true);
+  });
 });
