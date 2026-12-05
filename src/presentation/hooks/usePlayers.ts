@@ -3,7 +3,7 @@ import type { Player } from '../../domain/entities';
 import type { PlayerRepository } from '../../domain/ports/PlayerRepository';
 import { normalizeText } from '../../domain/rules/gameRules';
 import { getContainer } from '../../container';
-import { defaultNewId } from './hookDefaults';
+import { defaultNewId, getErrorMessage } from './hookDefaults';
 
 export interface UsePlayersOptions {
   playerRepository?: PlayerRepository;
@@ -12,6 +12,8 @@ export interface UsePlayersOptions {
 
 export interface UsePlayersResult {
   players: Player[];
+  /** Dernière erreur de validation ou de sauvegarde, le cas échéant. */
+  error: string | null;
   /** Renvoie le joueur créé, le joueur existant en cas de doublon, ou null si le nom est vide. */
   addPlayer: (name: string) => Player | null;
 }
@@ -30,6 +32,7 @@ export function usePlayers(options: UsePlayersOptions = {}): UsePlayersResult {
   const [players, setPlayers] = useState<Player[]>(() =>
     playerRepository.findAll(),
   );
+  const [error, setError] = useState<string | null>(null);
   const playersRef = useRef<Player[]>(players);
 
   const addPlayer = useCallback(
@@ -38,6 +41,7 @@ export function usePlayers(options: UsePlayersOptions = {}): UsePlayersResult {
       const normalizedName = normalizeText(displayName);
 
       if (!normalizedName) {
+        setError('Le nom du joueur ne peut pas être vide.');
         return null;
       }
 
@@ -54,21 +58,31 @@ export function usePlayers(options: UsePlayersOptions = {}): UsePlayersResult {
       }
 
       const player: Player = { id: newId(), name: displayName };
+      let saved = false;
 
       try {
-        playerRepository.save(player);
-      } catch {
+        saved = playerRepository.save(player);
+      } catch (cause) {
+        setError(getErrorMessage(cause));
+        return null;
+      }
+
+      if (!saved) {
+        setError(
+          'Le joueur n’a pas pu être sauvegardé. Vérifiez l’espace de stockage du navigateur.',
+        );
         return null;
       }
 
       const nextPlayers = [...playersRef.current, player];
       playersRef.current = nextPlayers;
       setPlayers(nextPlayers);
+      setError(null);
 
       return player;
     },
     [newId, playerRepository],
   );
 
-  return { players, addPlayer };
+  return { players, addPlayer, error };
 }

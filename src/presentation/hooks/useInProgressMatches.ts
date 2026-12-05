@@ -35,7 +35,10 @@ export function useInProgressMatches(
     const entries: InProgressMatchEntry[] = [];
 
     for (const match of matchRepository.findAllInProgress()) {
-      const game = gameRepository.findById(match.game_id);
+      // La copie embarquée dans la partie garantit qu'une reprise reste
+      // possible même si le jeu a été retiré du catalogue.
+      const game =
+        match.game_snapshot ?? gameRepository.findById(match.game_id);
 
       if (game) {
         entries.push({ match, game });

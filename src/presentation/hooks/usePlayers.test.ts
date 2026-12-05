@@ -80,4 +80,30 @@ describe('usePlayers', () => {
     ]);
     expect(container.playerRepository.findAll()).toHaveLength(2);
   });
+
+  it('signale un échec de sauvegarde sans ajouter le joueur', () => {
+    const store = createMemoryStorage();
+    const failingStore = {
+      getItem: (key: string) => store.getItem(key),
+      setItem: () => {
+        throw new Error('Stockage plein');
+      },
+    };
+    const container = createContainer(failingStore);
+    const hook = renderHook(() =>
+      usePlayers({
+        playerRepository: container.playerRepository,
+        newId: () => 'p1',
+      }),
+    );
+    let added: Player | null = null;
+
+    act(() => {
+      added = hook.result.current.addPlayer('Ada');
+    });
+
+    expect(added).toBeNull();
+    expect(hook.result.current.players).toEqual([]);
+    expect(hook.result.current.error ?? '').toContain('sauvegardé');
+  });
 });

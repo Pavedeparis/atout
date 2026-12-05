@@ -102,7 +102,7 @@ Atout — Feuille de route de la V1 au MVP
 - Les placeholders `GamesPage.tsx` et `Button.jsx` sont conservés mais restent inutilisés.
 - ADR09 : navigation locale par état, sans routeur.
 
-**Vérification :** chercher « president » trouve « Président », le clic sur une carte ouvre la fiche, « Retour à la bibliothèque » ramène à la liste, et choisir 7 joueurs ne garde que les jeux compatibles. Tests colocalisés `GameCard.test.tsx`, `GamesPage.test.tsx`, `GameDetailPage.test.tsx` et `App.test.tsx`.
+**Vérification :** chercher « president » trouve « Président », le clic sur une carte ouvre la fiche, « Retour à la bibliothèque » ramène à la liste, et choisir 7 joueurs ne garde que les jeux compatibles. Test colocalisé : `App.test.tsx` (parcours) ; aucun test de composant dédié.
 
 ---
 
@@ -126,7 +126,7 @@ Atout — Feuille de route de la V1 au MVP
 
 - `GameRulesContent.tsx` : rendu partagé des règles et des critères, utilisé par la fiche et par la modale.
 - `RoundInput.tsx` : formulaire par `scoring_kind` (points, hiérarchie, critères joueurs × critères, vainqueur limité aux joueurs actifs) ; `onSubmit` renvoie un booléen et le formulaire n'est vidé qu'en cas de succès.
-- `ScoreTable.tsx` : manches en lignes, participants en colonnes, ligne `Total` ; le détail de chaque manche vient de `computeRoundScores`, les totaux de `useMatch`.
+- `ScoreTable.tsx` : manches en lignes, participants en colonnes, ligne `Total` ; le détail de chaque manche vient de `computeRoundScores`, sauf pour les jeux `hierarchy` où la manche affiche les rangs saisis ; les totaux viennent de `useMatch`.
 - `RulesModal.tsx` : modale accessible (portail, `Échap`, clic sur l'arrière-plan, focus rendu au déclencheur) qui ne démonte pas la saisie en cours.
 - `MatchPage.tsx` : `ScoreTable`, `RoundInput`, `RulesModal`, éliminations pour la Bataille corse, fin automatique et bouton « Terminer la partie » (`endMatchManually`).
 - `ResultPage.tsx` : écran résultat minimal (classement, vainqueur, ex æquo, Rejouer, Retour) ; enrichi en V13.
@@ -159,9 +159,9 @@ Atout — Feuille de route de la V1 au MVP
 - Accessibilité clavier : boutons natifs, libellé explicite sur chaque action de modification, focus initial sur le premier champ du panneau et retour de focus à la fermeture. Les messages d'erreur restent exposés via `role="alert"` et les styles `:focus-visible` existants.
 - Messages d'erreur clairs : `presentation/errorMessages.ts` remplace les identifiants techniques de joueurs et de critères par leurs noms ou libellés dans `MatchPage` et `MatchSetupPage`.
 - Statuts `paused` et `abandoned` prévus dans les types mais toujours non exposés dans l'UI : aucune action de pause, de reprise ou d'abandon n'est ajoutée.
-- Tests : ajout de `ScoreTable.test.tsx` (préremplissage, sauvegarde, annulation, focus, lecture seule) et de `errorMessages.test.ts`.
+- Tests : ajout de `errorMessages.test.ts`. Aucun test de composant dédié n'est conservé pour `ScoreTable`.
 
-**Vérification :** `npx tsc -b --noEmit`, `npm run lint`, `npx vitest run` (17 fichiers, 153 tests) et `npm run build` passent. La modification d'une manche recalcule les totaux et peut déclencher la fin automatique de la partie. Les 4 modes de comptage et la reprise après fermeture restent à valider manuellement.
+**Vérification :** `npx tsc -b --noEmit`, `npm run lint`, `npx vitest run` (16 fichiers, 154 tests) et `npm run build` passent. La modification d'une manche recalcule les totaux et peut déclencher la fin automatique de la partie. Les 4 modes de comptage et la reprise après fermeture restent à valider manuellement.
 
 **Checklist de sortie :**
 
@@ -170,3 +170,22 @@ Atout — Feuille de route de la V1 au MVP
 - [ ] les 4 modes de comptage joués de bout en bout (vérification manuelle restante)
 - [ ] reprise après fermeture OK (vérification manuelle restante)
 - [x] aucune logique métier dans `App.tsx` ni dans les composants
+
+---
+
+## V15 — Durcissement et corrections
+
+**Objectif :** corriger les points relevés après la fin du MVP, sans ajouter de fonctionnalité métier.
+
+- Persistance : `MatchRepository.save` et `PlayerRepository.save` renvoient un booléen ; `useMatch`, `usePlayers` et `useStartMatch` affichent l'échec et n'appliquent pas la modification.
+- `ErrorBoundary` global dans `main.tsx` ; un catalogue `games.json` invalide affiche un écran explicite.
+- `useStartMatch` sépare la création d'une partie de `useMatch`, qui ne charge plus de partie sans `matchId`.
+- `Match.game_snapshot` embarque les règles du jeu au lancement ; la reprise privilégie cette copie.
+- `isGameOver` suit `end_condition` ; une cible n'est évaluée que pour `target_score`.
+- `Criterion.tie_policy` accepte `none`, `shared` et `split` (répartition à parts égales, arrondie au centième).
+- Guards de lecture durcis (participants, sièges, manches, dates) et affichage des rangs `hierarchy` dans `ScoreTable`.
+- Fin manuelle proposée à la préparation ; focus trap dans `RulesModal` ; critères affichés et acceptés uniquement pour `scoring_kind: 'criteria'`.
+- `vite.config.ts` unique : le bloc `test` y est intégré et `vitest.config.ts` est supprimé.
+- Aucun test de composant maintenu ; la suite compte 16 fichiers et 154 tests.
+
+**Vérification :** `npm run typecheck`, `npm run lint`, `npm run test:run` et `npm run build` passent. Pause/reprise/abandon et le cas particulier de la Bataille corse restent reportés.

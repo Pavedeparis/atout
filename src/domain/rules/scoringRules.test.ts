@@ -125,6 +125,35 @@ describe('scoringRules', () => {
       expect(scores).toEqual({ p1: 12, p2: 7, p3: 0 });
     });
 
+    it('répartit les points d’une égalité `most` quand tie_policy vaut `split`', () => {
+      const criteria: Criterion[] = [
+        {
+          id: 'c-most',
+          label: 'Majorité',
+          points: 4,
+          attribution: 'most',
+          tie_policy: 'split',
+        },
+      ];
+      const game = makeGame({ scoring_kind: 'criteria', criteria });
+
+      expect(
+        computeRoundScores(game, players, {
+          p1: { 'c-most': 5 },
+          p2: { 'c-most': 5 },
+          p3: { 'c-most': 1 },
+        }),
+      ).toEqual({ p1: 2, p2: 2, p3: 0 });
+
+      expect(
+        computeRoundScores(game, players, {
+          p1: { 'c-most': 5 },
+          p2: { 'c-most': 5 },
+          p3: { 'c-most': 5 },
+        }),
+      ).toEqual({ p1: 1.33, p2: 1.33, p3: 1.33 });
+    });
+
     it('n’attribue aucun point à une égalité `most` quand tie_policy vaut `none`', () => {
       const criteria: Criterion[] = [
         { id: 'c-most', label: 'Majorité', points: 4, attribution: 'most' },
@@ -204,7 +233,11 @@ describe('scoringRules', () => {
 
   describe('isGameOver(game, totals, roundsCount)', () => {
     it('détecte l’atteinte de target_score dans le sens highest avec un leader unique', () => {
-      const game = makeGame({ winning_direction: 'highest', target_score: 50 });
+      const game = makeGame({
+        end_condition: 'target_score',
+        winning_direction: 'highest',
+        target_score: 50,
+      });
 
       expect(isGameOver(game, { p1: 50, p2: 20 }, 1)).toBe(true);
       expect(isGameOver(game, { p1: 49, p2: 20 }, 1)).toBe(false);
@@ -212,7 +245,11 @@ describe('scoringRules', () => {
     });
 
     it('détecte l’atteinte de target_score dans le sens lowest avec un leader unique', () => {
-      const game = makeGame({ winning_direction: 'lowest', target_score: 10 });
+      const game = makeGame({
+        end_condition: 'target_score',
+        winning_direction: 'lowest',
+        target_score: 10,
+      });
 
       expect(isGameOver(game, { p1: 10, p2: 40 }, 1)).toBe(true);
       expect(isGameOver(game, { p1: 11, p2: 40 }, 1)).toBe(false);
@@ -220,17 +257,25 @@ describe('scoringRules', () => {
     });
 
     it('ne termine pas une partie à cible avant la première manche', () => {
-      const game = makeGame({ winning_direction: 'lowest', target_score: 10 });
+      const game = makeGame({
+        end_condition: 'target_score',
+        winning_direction: 'lowest',
+        target_score: 10,
+      });
 
       expect(isGameOver(game, { p1: 10, p2: 40 }, 0)).toBe(false);
     });
 
     it('termine la partie lorsque la limite de manches est atteinte', () => {
-      const fixedGame = makeGame({ rules: { round_limit: { type: 'fixed', rounds: 3 } } });
+      const fixedGame = makeGame({
+        end_condition: 'rounds',
+        rules: { round_limit: { type: 'fixed', rounds: 3 } },
+      });
       expect(isGameOver(fixedGame, { p1: 5, p2: 5 }, 2)).toBe(false);
       expect(isGameOver(fixedGame, { p1: 5, p2: 5 }, 3)).toBe(true);
 
       const perPlayerGame = makeGame({
+        end_condition: 'rounds',
         rules: { round_limit: { type: 'per_player', rounds: 1 } },
       });
       expect(isGameOver(perPlayerGame, { p1: 5, p2: 5 }, 1)).toBe(false);

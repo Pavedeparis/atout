@@ -6,7 +6,14 @@
 export type ScoringKind = 'winner' | 'hierarchy' | 'criteria' | 'points';
 export type MatchStatus = 'in_progress' | 'paused' | 'finished' | 'abandoned';
 export type CriterionAttribution = 'most' | 'each' | 'per_unit';
-export type CriterionTiePolicy = 'none' | 'shared';
+/**
+ * Politique d'égalité pour une attribution `most`.
+ * - `none` : aucun point n'est accordé ;
+ * - `shared` : chaque ex æquo reçoit tous les points du critère ;
+ * - `split` : les points sont répartis à parts égales entre les ex æquo
+ *   (arrondi au centième).
+ */
+export type CriterionTiePolicy = 'none' | 'shared' | 'split';
 export type WinningDirection = 'highest' | 'lowest';
 export type GameSource = 'builtin' | 'custom';
 export type EndCondition =
@@ -106,6 +113,13 @@ export interface Participant {
 export interface Match {
   id: string;
   game_id: string;
+  /**
+   * Copie des règles du jeu au moment de la création de la partie.
+   * Elle garantit qu'une partie reste jouable et interprétable même si le
+   * catalogue change ou si le jeu disparaît. Optionnelle pour rester
+   * compatible avec les parties déjà enregistrées.
+   */
+  game_snapshot?: Game;
   status: MatchStatus;
   started_at: string;
   updated_at: string;

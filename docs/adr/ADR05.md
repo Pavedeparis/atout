@@ -11,7 +11,7 @@ Les jeux ne se terminent pas tous de la même façon : certains après un nombre
 - Le classement est décrit par `RankingMode` : `score` ou `elimination`.
 - `isGameOver` est une fonction pure qui reçoit les totaux et le nombre de manches ; `isMatchOver` lit l'état complet de la partie.
 - Un score cible n'est atteint que si un **leader unique** existe. En cas d'égalité en tête, la partie continue.
-- Les ex æquo partagent le même rang. Pour l'attribution `most`, `tie_policy` décide si les points sont perdus (`none`) ou partagés (`shared`).
+- Les ex æquo partagent le même rang. Pour l'attribution `most`, `tie_policy` décide si les points sont perdus (`none`), accordés à chaque ex æquo (`shared`) ou répartis (`split`, ajouté en V15).
 
 ## Conséquences
 **Positives :**

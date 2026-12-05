@@ -1,4 +1,9 @@
-import type { Match, MatchStatus } from '../../domain/entities';
+import type {
+  Match,
+  MatchStatus,
+  Participant,
+  Round,
+} from '../../domain/entities';
 import type { MatchRepository } from '../../domain/ports/MatchRepository';
 import type { StorageLike } from './StorageLike';
 import {
@@ -23,23 +28,30 @@ function isMatchStatus(value: unknown): value is MatchStatus {
   return typeof value === 'string' && MATCH_STATUSES.has(value as MatchStatus);
 }
 
-function isParticipant(value: unknown): boolean {
+function isIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
+function isParticipant(value: unknown): value is Participant {
   if (!isRecord(value)) {
     return false;
   }
 
   return (
     typeof value.player_id === 'string' &&
+    value.player_id.trim().length > 0 &&
     typeof value.seat === 'number' &&
     Number.isInteger(value.seat) &&
+    value.seat >= 1 &&
     typeof value.active === 'boolean' &&
     (value.elimination_order === null ||
       (typeof value.elimination_order === 'number' &&
-        Number.isInteger(value.elimination_order)))
+        Number.isInteger(value.elimination_order) &&
+        value.elimination_order >= 1))
   );
 }
 
-function isRound(value: unknown): boolean {
+function isRound(value: unknown): value is Round {
   if (!isRecord(value)) {
     return false;
   }
@@ -47,6 +59,7 @@ function isRound(value: unknown): boolean {
   return (
     typeof value.position === 'number' &&
     Number.isInteger(value.position) &&
+    value.position >= 1 &&
     (value.input === null || isRecord(value.input))
   );
 }
@@ -56,21 +69,54 @@ function isMatch(value: unknown): value is Match {
     return false;
   }
 
-  return (
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.game_id === 'string' &&
-    isMatchStatus(value.status) &&
-    typeof value.started_at === 'string' &&
-    typeof value.updated_at === 'string' &&
-    (value.planned_rounds === null ||
-      (typeof value.planned_rounds === 'number' &&
-        Number.isInteger(value.planned_rounds))) &&
-    Array.isArray(value.participants) &&
-    value.participants.every(isParticipant) &&
-    Array.isArray(value.rounds) &&
-    value.rounds.every(isRound)
-  );
+  if (
+    typeof value.id !== 'string' ||
+    value.id.trim().length === 0 ||
+    typeof value.game_id !== 'string' ||
+    value.game_id.trim().length === 0 ||
+    !isMatchStatus(value.status) ||
+    !isIsoDate(value.started_at) ||
+    !isIsoDate(value.updated_at) ||
+    (value.planned_rounds !== null &&
+      (typeof value.planned_rounds !== 'number' ||
+        !Number.isInteger(value.planned_rounds) ||
+        value.planned_rounds < 1)) ||
+    !Array.isArray(value.participants) ||
+    value.participants.length === 0 ||
+    !value.participants.every(isParticipant) ||
+    !Array.isArray(value.rounds) ||
+    !value.rounds.every(isRound)
+  ) {
+    return false;
+  }
+
+  // La copie des règles est optionnelle (compatibilité avec les anciennes
+  // parties) mais, si elle est présente, elle doit rester un objet.
+  if (value.game_snapshot !== undefined && !isRecord(value.game_snapshot)) {
+    return false;
+  }
+
+  const participants = value.participants as Participant[];
+  const seats = new Set<number>();
+  const playerIds = new Set<string>();
+
+  for (const participant of participants) {
+    if (seats.has(participant.seat) || playerIds.has(participant.player_id)) {
+      return false;
+    }
+    seats.add(participant.seat);
+    playerIds.add(participant.player_id);
+  }
+
+  const orderedSeats = [...seats].sort((a, b) => a - b);
+  if (orderedSeats.some((seat, index) => seat !== index + 1)) {
+    return false;
+  }
+
+  const rounds = value.rounds as Round[];
+  const positions = rounds.map((round) => round.position).sort((a, b) => a - b);
+
+  return positions.every((position, index) => position === index + 1);
 }
 
 /**
@@ -94,7 +140,7 @@ export class LocalStorageMatchRepository implements MatchRepository {
     return raw.filter(isMatch);
   }
 
-  save(match: Match): void {
+  save(match: Match): boolean {
     const matches = this.readAll();
     const index = matches.findIndex((candidate) => candidate.id === match.id);
 
@@ -104,7 +150,7 @@ export class LocalStorageMatchRepository implements MatchRepository {
       matches[index] = match;
     }
 
-    this.client.writeJson(STORAGE_KEYS.matches, matches);
+    return this.client.writeJson(STORAGE_KEYS.matches, matches);
   }
 
   findById(id: string): Match | null {
@@ -115,8 +161,11 @@ export class LocalStorageMatchRepository implements MatchRepository {
     return this.readAll()
       .filter((match) => match.status === 'in_progress')
       .sort((a, b) => {
-        if (a.updated_at !== b.updated_at) {
-          return a.updated_at < b.updated_at ? 1 : -1;
+        const difference =
+          Date.parse(b.updated_at) - Date.parse(a.updated_at);
+
+        if (difference !== 0) {
+          return difference;
         }
 
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

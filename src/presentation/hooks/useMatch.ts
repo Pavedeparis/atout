@@ -15,10 +15,13 @@ import {
   computeTotals,
   isMatchOver as isMatchOverRule,
 } from '../../domain/rules/scoringRules';
-import { defaultNewId, defaultNow } from './hookDefaults';
+import { defaultNewId, defaultNow, getErrorMessage } from './hookDefaults';
 
 export interface UseMatchOptions {
-  /** Partie à afficher. Sans identifiant, la dernière partie en cours est reprise. */
+  /**
+   * Partie à afficher. Sans identifiant, aucune partie n'est chargée
+   * automatiquement : l'écran de préparation crée la sienne explicitement.
+   */
   matchId?: string;
   gameRepository?: GameRepository;
   matchRepository?: MatchRepository;
@@ -53,10 +56,15 @@ interface MatchState {
   error: string | null;
 }
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Une erreur inattendue est survenue.';
+/**
+ * Résout le jeu d'une partie : la copie embarquée dans la partie prime sur le
+ * catalogue, afin que les règles restent stables même si le catalogue change.
+ */
+function resolveGame(
+  match: Match,
+  gameRepository: GameRepository,
+): Game | null {
+  return match.game_snapshot ?? gameRepository.findById(match.game_id);
 }
 
 function loadState(
@@ -66,36 +74,26 @@ function loadState(
 ): MatchState {
   const inProgressMatch = matchRepository.findInProgress();
 
-  if (matchId) {
-    const match = matchRepository.findById(matchId);
+  if (!matchId) {
+    return { match: null, inProgressMatch, error: null };
+  }
 
-    if (!match) {
-      return {
-        match: null,
-        inProgressMatch,
-        error: `Partie introuvable : "${matchId}".`,
-      };
-    }
+  const match = matchRepository.findById(matchId);
 
-    const game = gameRepository.findById(match.game_id);
-
+  if (!match) {
     return {
-      match,
+      match: null,
       inProgressMatch,
-      error: game ? null : `Jeu introuvable : "${match.game_id}".`,
+      error: `Partie introuvable : "${matchId}".`,
     };
   }
 
-  if (!inProgressMatch) {
-    return { match: null, inProgressMatch: null, error: null };
-  }
-
-  const game = gameRepository.findById(inProgressMatch.game_id);
+  const game = resolveGame(match, gameRepository);
 
   return {
-    match: inProgressMatch,
+    match,
     inProgressMatch,
-    error: game ? null : `Jeu introuvable : "${inProgressMatch.game_id}".`,
+    error: game ? null : `Jeu introuvable : "${match.game_id}".`,
   };
 }
 
@@ -143,19 +141,28 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
 
   const commit = useCallback(
     (next: Match): boolean => {
-      matchRef.current = next;
+      let saved = false;
 
       try {
-        matchRepository.save(next);
+        saved = matchRepository.save(next);
       } catch (error) {
-        setState({
-          match: next,
-          inProgressMatch: matchRepository.findInProgress(),
+        setState((current) => ({
+          ...current,
           error: getErrorMessage(error),
-        });
+        }));
         return false;
       }
 
+      if (!saved) {
+        setState((current) => ({
+          ...current,
+          error:
+            'La partie n’a pas pu être sauvegardée. Vérifiez l’espace de stockage du navigateur.',
+        }));
+        return false;
+      }
+
+      matchRef.current = next;
       setState({
         match: next,
         inProgressMatch: matchRepository.findInProgress(),
@@ -178,7 +185,7 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
   );
 
   const getGameForMatch = useCallback(
-    (match: Match): Game | null => gameRepository.findById(match.game_id),
+    (match: Match): Game | null => resolveGame(match, gameRepository),
     [gameRepository],
   );
 
@@ -319,10 +326,9 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
     }
   }, [commit, now, setError]);
 
-  const gameId = state.match?.game_id ?? null;
   const game = useMemo(
-    () => (gameId ? gameRepository.findById(gameId) : null),
-    [gameId, gameRepository],
+    () => (state.match ? resolveGame(state.match, gameRepository) : null),
+    [state.match, gameRepository],
   );
   const totals = useMemo(
     () => (state.match && game ? computeTotals(game, state.match) : {}),

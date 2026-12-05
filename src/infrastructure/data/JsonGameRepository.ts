@@ -30,6 +30,7 @@ const VALID_ATTRIBUTIONS: ReadonlySet<CriterionAttribution> = new Set([
 const VALID_TIE_POLICIES: ReadonlySet<CriterionTiePolicy> = new Set([
   'none',
   'shared',
+  'split',
 ]);
 
 const VALID_WINNING_DIRECTIONS: ReadonlySet<WinningDirection> = new Set([
@@ -243,6 +244,12 @@ function normalizeCriteria(
       fail('Un jeu "criteria" doit définir "criteria".');
     }
     return undefined;
+  }
+
+  if (scoringKind !== 'criteria') {
+    fail(
+      '"criteria" n\'est autorisé que pour un jeu dont "scoring_kind" vaut "criteria".',
+    );
   }
 
   if (!Array.isArray(raw)) {

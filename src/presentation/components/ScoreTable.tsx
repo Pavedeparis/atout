@@ -5,8 +5,24 @@ import type {
   Player,
   RoundInput as RoundInputPayload,
 } from '../../domain/entities';
-import { computeRoundScores } from '../../domain/rules/scoringRules';
+import {
+  computeRoundScores,
+  resolveRankLabel,
+} from '../../domain/rules/scoringRules';
 import { RoundInput } from './RoundInput';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Affiche le rang saisi pour une manche de type `hierarchy`. */
+function formatHierarchyRank(input: unknown, playerId: string): string {
+  const rank = isRecord(input) ? input[playerId] : undefined;
+
+  return typeof rank === 'number' && Number.isInteger(rank) && rank >= 1
+    ? resolveRankLabel(rank)
+    : '—';
+}
 
 export interface ScoreTableProps {
   game: Game;
@@ -103,6 +119,12 @@ export function ScoreTable({
     <section className="score-table-section" aria-labelledby={titleId}>
       <h2 id={titleId}>Scores</h2>
 
+      {game.scoring_kind === 'hierarchy' && (
+        <p className="form-hint">
+          Les manches affichent les rangs saisis ; le total affiche les points.
+        </p>
+      )}
+
       {editingRound && canEdit && (
         <RoundInput
           key={`edit-round-${editingRound.position}`}
@@ -168,7 +190,11 @@ export function ScoreTable({
                 <tr key={round.position}>
                   <th scope="row">{round.position}</th>
                   {players.map((player) => (
-                    <td key={player.id}>{scores[player.id] ?? 0}</td>
+                    <td key={player.id}>
+                      {game.scoring_kind === 'hierarchy'
+                        ? formatHierarchyRank(round.input, player.id)
+                        : (scores[player.id] ?? 0)}
+                    </td>
                   ))}
                   {canEdit && (
                     <td>

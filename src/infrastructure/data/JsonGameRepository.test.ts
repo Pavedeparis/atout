@@ -105,6 +105,42 @@ describe('JsonGameRepository', () => {
     ).toThrow(/games\.json/);
   });
 
+  it('accepte les trois politiques d’égalité sur un critère `most`', () => {
+    for (const tie_policy of ['none', 'shared', 'split'] as const) {
+      expect(
+        () =>
+          new JsonGameRepository([
+            validRawGame({
+              scoring_kind: 'criteria',
+              criteria: [
+                {
+                  id: 'c1',
+                  label: 'Critère',
+                  points: 2,
+                  attribution: 'most',
+                  tie_policy,
+                },
+              ],
+            }),
+          ]),
+      ).not.toThrow();
+    }
+  });
+
+  it('rejette des critères sur un jeu dont le score ne repose pas sur eux', () => {
+    expect(
+      () =>
+        new JsonGameRepository([
+          validRawGame({
+            scoring_kind: 'points',
+            criteria: [
+              { id: 'c1', label: 'Critère', points: 1, attribution: 'each' },
+            ],
+          }),
+        ]),
+    ).toThrow(/games\.json/);
+  });
+
   it('rejette une limite by_player_count qui ne couvre pas toutes les tailles de table', () => {
     expect(
       () =>

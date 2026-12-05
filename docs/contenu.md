@@ -66,15 +66,15 @@ src/
 │       ├── LocalStorageMatchRepository.ts (+ test)
 │       └── LocalStoragePlayerRepository.ts (+ test)
 ├── presentation/
-│   ├── hooks/{useGames,usePlayers,useMatch,useInProgressMatches}.ts (+ tests)  Implémenté (V9, V13)
+│   ├── hooks/{useGames,usePlayers,useMatch,useStartMatch,useInProgressMatches}.ts (+ tests)  Implémenté (V9, V13, V15)
 │   ├── gameLabels.ts                                          Implémenté (V10, V12)
 │   ├── errorMessages.ts (+ test)                              Implémenté (V14)
 │   ├── components/
-│   │   ├── GameCard.tsx (+ test)                              Implémenté (V10)
+│   │   ├── GameCard.tsx                                       Implémenté (V10)
 │   │   ├── PlayerSelector.tsx                                 Implémenté (V11)
 │   │   ├── GameRulesContent.tsx                               Implémenté (V12)
 │   │   ├── RoundInput.tsx                                     Implémenté (V12, V14)
-│   │   ├── ScoreTable.tsx (+ test)                            Implémenté (V12, V14)
+│   │   ├── ScoreTable.tsx                                     Implémenté (V12, V14)
 │   │   ├── RulesModal.tsx                                     Implémenté (V12)
 │   │   ├── RankingPodium.tsx                                  Implémenté (V13)
 │   │   ├── ResumeMatchBanner.tsx                              Implémenté (V13)
@@ -127,7 +127,7 @@ Fige le vocabulaire métier avant toute logique. Il centralise les types partag�
 | `GameRules` | `round_limit?: RoundLimit` + clés descriptives `JsonValue` |
 | `Criterion` | `id`, `label`, `points`, `attribution`, `tie_policy?` |
 | `RoundLimit` | `fixed { rounds }` \| `per_player { rounds }` \| `by_player_count { ranges }` \| `chosen { min?, max? }` |
-| `Match` | `id`, `game_id`, `status`, `started_at`, `updated_at`, `planned_rounds: number \| null`, `participants`, `rounds` |
+| `Match` | `id`, `game_id`, `game_snapshot?: Game`, `status`, `started_at`, `updated_at`, `planned_rounds: number \| null`, `participants`, `rounds` |
 | `Participant` | `player_id`, `seat`, `active`, `elimination_order: number \| null` |
 | `Round` | `position`, `input: RoundInput \| null` |
 | `Player` | `id`, `name` |
@@ -139,7 +139,7 @@ Trois précisions portent des décisions de conception.
 
 **L'activité et l'élimination.** `active` et `elimination_order` existent pour les jeux où l'on sort du jeu. La Bataille corse en est l'illustration, mais le domaine ne le sait pas : il manipule ces champs de façon générique.
 
-**L'égalité sur un critère.** `tie_policy` ne s'applique qu'à `most`. `none` n'accorde les points à personne en cas d'égalité, `shared` les partage entre les ex æquo.
+**L'égalité sur un critère.** `tie_policy` ne s'applique qu'à `most` et propose trois politiques : `none` n'accorde les points à personne en cas d'égalité, `shared` accorde la totalité des points à chaque ex æquo, `split` répartit les points à parts égales entre les ex æquo (arrondi au centième).
 
 **Saisies de manche**
 
@@ -294,7 +294,7 @@ computeMatchRanking(game, match): Standing[]
 **`computeRoundScores`**
 - **Contexte :** transformer la saisie brute d'une manche (`Round.input`) en un score numérique normalisé par joueur.
 - **Entrée / Sortie :** `game: Game`, `playerIds: readonly string[]`, `roundInput: unknown` → `Record<string, number>`.
-- **Comportement :** `points` applique directement les valeurs saisies (ex. Papayoo) ; `winner` attribue `1` au vainqueur (ex. Bataille corse) ; `hierarchy` convertit le rang en `N − rang` (ex. Président) ; `criteria` évalue chaque critère selon `each` (points si validé), `per_unit` (quantité × points) ou `most` (points au maximum strict > 0, avec `tie_policy` `none`/`shared`, ex. Scopa).
+- **Comportement :** `points` applique directement les valeurs saisies (ex. Papayoo) ; `winner` attribue `1` au vainqueur (ex. Bataille corse) ; `hierarchy` convertit le rang en `N − rang` (ex. Président) ; `criteria` évalue chaque critère selon `each` (points si validé), `per_unit` (quantité × points) ou `most` (points au maximum strict > 0, avec `tie_policy` `none`, `shared` ou `split`, ex. Scopa).
 - **Contraintes :** chaque `playerId` figure dans le résultat avec un nombre fini (`Number.isFinite`) ; aucune mutation de `input` ni de `playerIds`.
 - **Vérification :** toutes les clés attendues sont présentes et numériques ; en cas d'égalité stricte sur `most`, le bonus n'est accordé que si la politique le prévoit.
 
@@ -315,8 +315,8 @@ computeMatchRanking(game, match): Standing[]
 **`isGameOver`**
 - **Contexte :** détecter si une partie a atteint sa condition de fin selon les paramètres du jeu.
 - **Entrée / Sortie :** `game: Game`, `totals: Readonly<Record<string, number>>`, `roundsCount = 0`, `plannedRounds = null` → `boolean`.
-- **Comportement :** s'arrête lorsque le nombre de manches prévu est atteint, ou lorsqu'un score cible est franchi par un leader unique ; en cas d'égalité en tête, la partie continue.
-- **Contraintes :** fonction pure et déterministe ; ne modifie pas `match.status` ; une cible ne peut être atteinte qu'après au moins une manche.
+- **Comportement :** dépend exclusivement de `end_condition` : `rounds` s'arrête lorsque le nombre de manches prévu est atteint ; `target_score` s'arrête lorsqu'un score cible est franchi par un leader unique (égalité en tête → la partie continue) ; `manual` et `last_active_player` renvoient `false` et sont traités par `isMatchOver`.
+- **Contraintes :** fonction pure et déterministe ; ne modifie pas `match.status` ; une cible n'est évaluée que si `end_condition` vaut `target_score`, et seulement après au moins une manche.
 - **Vérification :** retour strictement booléen ; cible atteinte par deux joueurs → `false`.
 
 **`isMatchOver`**
@@ -457,15 +457,15 @@ Toutes les clés sont préfixées par `atout:v1:`, ce qui isole les données de 
 
 #### `LocalStorageMatchRepository.ts`
 - **Contexte :** persister les parties en cours et terminées dans `localStorage`.
-- **Entrée / Sortie :** `match` pour `save`, `id` pour `findById` → `void`, `Match | null`, `Match[]`, `Match | null`, `Match[]` selon la méthode.
-- **Comportement :** `save` est un upsert par `id` (mise à jour sur place si l'identifiant existe, sinon ajout) ; `findAll` renvoie `[]` si la collection est vide ; `findAllInProgress` retient uniquement `in_progress` et trie de la plus récente à la plus ancienne selon `updated_at`, départage par `id` ; `findInProgress` renvoie la première partie de cette liste.
+- **Entrée / Sortie :** `match` pour `save`, `id` pour `findById` → `boolean`, `Match | null`, `Match[]`, `Match | null`, `Match[]` selon la méthode.
+- **Comportement :** `save` est un upsert par `id` (mise à jour sur place si l'identifiant existe, sinon ajout) et renvoie le booléen de `writeJson` ; `findAll` renvoie `[]` si la collection est vide ; `findAllInProgress` retient uniquement `in_progress` et trie de la plus récente à la plus ancienne selon `updated_at` (horodatages parsés), départage par `id` ; `findInProgress` renvoie la première partie de cette liste. À la lecture, les entrées invalides sont ignorées : participants vides, sièges dupliqués ou non continus, identifiants de joueurs dupliqués, `planned_rounds` négatif ou nul, positions de manches non continues, dates invalides.
 - **Contraintes :** passer par `storageClient` ; ne contenir aucune règle de calcul de score ; aucune référence à un jeu.
-- **Vérification :** `save` puis `findById` ; deux `save` de même `id` ne créent pas de doublon ; `findAllInProgress` ignore les autres statuts et reste déterministe ; `findInProgress` correspond à la première entrée.
+- **Vérification :** `save` puis `findById` ; deux `save` de même `id` ne créent pas de doublon ; `findAllInProgress` ignore les autres statuts et reste déterministe ; une entrée corrompue n'empêche pas la lecture des autres ; `findInProgress` correspond à la première entrée.
 
 #### `LocalStoragePlayerRepository.ts`
 - **Contexte :** conserver la liste des joueurs locaux entre deux sessions.
-- **Entrée / Sortie :** `player` pour `save`, `id` pour `findById` → `Player[]`, `Player | null`, `void` selon la méthode.
-- **Comportement :** upsert par `id` ; `findAll` renvoie `[]` si aucun joueur n'est enregistré.
+- **Entrée / Sortie :** `player` pour `save`, `id` pour `findById` → `Player[]`, `Player | null`, `boolean` selon la méthode.
+- **Comportement :** upsert par `id` et renvoie le booléen de `writeJson` ; `findAll` renvoie `[]` si aucun joueur n'est enregistré ; un joueur sans identifiant ou au nom vide est ignoré à la lecture.
 - **Contraintes :** passer par `storageClient` ; éviter les doublons d'identifiant lors des sauvegardes successives.
 - **Vérification :** `save` puis `findById` ; sauvegardes successives sans doublon.
 
@@ -502,8 +502,9 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 | Hook | Rôle |
 |---|---|
 | `useGames` | catalogue, requête de recherche, filtre par nombre de joueurs, jeux filtrés, jeu par identifiant |
-| `usePlayers` | liste des joueurs, ajout avec anti-doublon |
-| `useMatch` | cycle de vie de la partie, totaux, classement, fin automatique |
+| `usePlayers` | liste des joueurs, ajout avec anti-doublon et remontée des erreurs de sauvegarde |
+| `useMatch` | cycle de vie d'une partie existante, totaux, classement, fin automatique |
+| `useStartMatch` | création et persistance d'une nouvelle partie, sans chargement implicite |
 | `useInProgressMatches` | parties en cours avec leur jeu, de la plus récente à la plus ancienne |
 
 **`useGames`**
@@ -514,15 +515,20 @@ Font le lien entre les écrans React, les règles de `domain/rules/` et les repo
 
 **`usePlayers`**
 - **Contexte :** centraliser la lecture et la création des joueurs locaux.
-- **Entrée / Sortie :** `name: string` lors de `addPlayer` → `{ players, addPlayer }` ; `addPlayer` renvoie le joueur créé, le joueur existant en cas de doublon, ou `null` si le nom est vide.
-- **Contraintes :** ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository` ; comparer les noms sans casse, accents ni espaces superflus, grâce à `normalizeText`, pour éviter les doublons évidents.
-- **Vérification :** un joueur ajouté apparaît dans `players` et est retrouvé au rechargement.
+- **Entrée / Sortie :** `name: string` lors de `addPlayer` → `{ players, addPlayer, error }` ; `addPlayer` renvoie le joueur créé, le joueur existant en cas de doublon, ou `null` si le nom est vide ou si la sauvegarde échoue.
+- **Contraintes :** ignorer les noms vides ou uniquement composés d'espaces ; persister via `playerRepository` et tenir compte du booléen renvoyé par `save` ; comparer les noms sans casse, accents ni espaces superflus, grâce à `normalizeText`, pour éviter les doublons évidents.
+- **Vérification :** un joueur ajouté apparaît dans `players` et est retrouvé au rechargement ; un échec d'écriture n'ajoute rien et renseigne `error`.
 
 **`useMatch`**
-- **Contexte :** orchestrer le cycle de vie d'une partie en reliant les règles du domaine, la persistance et l'état React.
-- **Entrée / Sortie :** `matchId?: string` ; `gameId`, `playerIds`, `plannedRounds`, `input`, `position`, `playerId` selon les actions → état courant (`match`, `game`, `totals`, `standings`, `matchOver`, `error`, `inProgressMatch`) et actions (`startNewMatch`, `submitRound`, `editRound`, `eliminatePlayer`, `endMatchManually`).
-- **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après une manche ou une élimination. Sans `matchId`, reprendre la partie en cours la plus récente ; plusieurs parties en cours peuvent coexister.
+- **Contexte :** orchestrer le cycle de vie d'une partie existante en reliant les règles du domaine, la persistance et l'état React.
+- **Entrée / Sortie :** `matchId?: string` ; `input`, `position`, `playerId` selon les actions → état courant (`match`, `game`, `totals`, `standings`, `matchOver`, `error`, `inProgressMatch`) et actions (`startNewMatch`, `submitRound`, `editRound`, `eliminatePlayer`, `endMatchManually`).
+- **Contraintes :** appeler `domain/rules` pour les calculs et transitions ; appeler `matchRepository.save` à chaque évolution et vérifier son booléen ; capturer les erreurs de validation dans `error` ; déclencher `finishMatch` lorsque `isMatchOver` devient vrai après une manche ou une élimination. Sans `matchId`, aucune partie n'est chargée automatiquement. Le jeu est résolu depuis `game_snapshot` s'il existe, sinon depuis le catalogue.
 - **Vérification :** après `submitRound`, `match.rounds.length` augmente, les totaux sont recalculés et la partie est sauvegardée ; le classement s'appuie sur `computeMatchRanking`.
+
+**`useStartMatch`**
+- **Contexte :** créer une nouvelle partie depuis l'écran de préparation, sans jamais charger une partie existante par inadvertance.
+- **Entrée / Sortie :** `{ gameId, playerIds, plannedRounds? }` → `{ startNewMatch, error }` ; renvoie la partie créée ou `null`.
+- **Contraintes :** déléguer la création à `createMatch` ; vérifier le booléen de `matchRepository.save` ; remonter les erreurs de validation ou de sauvegarde dans `error`.
 
 **`useInProgressMatches`**
 - **Contexte :** alimenter la bannière de reprise et la détection de doublon avec les parties réellement reprenables.
@@ -625,8 +631,8 @@ Composants UI réutilisables pilotés principalement par leurs `props`.
 
 **`MatchSetupPage`**
 - **Contexte :** préparer une partie en s'assurant que le nombre de joueurs respecte les bornes du jeu et qu'une partie identique n'est pas masquée.
-- **Entrée / Sortie :** `{ gameId, onBack, onMatchStarted }` → page contenant `PlayerSelector`, la saisie du nombre de manches pour les jeux `chosen`, le message d'erreur éventuel, l'avertissement de doublon et le bouton de démarrage.
-- **Contraintes :** utiliser `canStartMatch(game, selectedIds.length)` pour activer ou désactiver le démarrage et afficher la raison en toutes circonstances (effectif insuffisant, trop élevé ou manches invalides) ; permettre de créer des joueurs à la volée ; exiger un nombre de manches entier dans les bornes `min`/`max` pour les jeux `chosen` ; garder le formulaire d'ajout de joueur et le formulaire de lancement distincts (aucun `<form>` imbriqué) ; avant création, appeler `findInProgressDuplicate` sur toutes les parties en cours et, si une partie a le même jeu et le même ensemble de joueurs, proposer « Reprendre la partie » ou « Démarrer quand même ».
+- **Entrée / Sortie :** `{ gameId, onBack, onMatchStarted }` → page contenant `PlayerSelector`, le choix entre fin planifiée et fin manuelle pour les jeux `chosen`, la saisie du nombre de manches, le message d'erreur éventuel, l'avertissement de doublon et le bouton de démarrage.
+- **Contraintes :** utiliser `canStartMatch(game, selectedIds.length)` pour activer ou désactiver le démarrage et afficher la raison en toutes circonstances (effectif insuffisant, trop élevé ou manches invalides) ; permettre de créer des joueurs à la volée ; proposer une case « Fin manuelle » qui envoie `plannedRounds: null`, sinon exiger un nombre de manches entier dans les bornes `min`/`max` ; créer la partie via `useStartMatch` et non `useMatch`, pour ne jamais charger une partie existante ; garder le formulaire d'ajout de joueur et le formulaire de lancement distincts (aucun `<form>` imbriqué) ; avant création, appeler `findInProgressDuplicate` sur toutes les parties en cours et, si une partie a le même jeu et le même ensemble de joueurs, proposer « Reprendre la partie » ou « Démarrer quand même ».
 - **Vérification :** le bouton est bloqué hors bornes avec une raison visible, un clic valide crée la partie puis appelle `onMatchStarted`, un doublon affiche l'avertissement et ses deux choix, et l'ajout d'un joueur ne déclenche pas le lancement.
 
 **`MatchPage`**
@@ -659,15 +665,15 @@ npm run lint
 
 | Couche | Fichiers | Environnement | Ce qui est vérifié |
 |---|---|---|---|
-| Domaine | `*.test.ts` colocalisés | Node | pureté, bornes, scoring, immuabilité, transitions |
-| Données | `JsonGameRepository.test.ts` | Node | 4 jeux, validation, copies profondes |
-| Stockage | `storageClient.test.ts` + repositories | Node + faux `StorageLike` | repli, upsert, déterminisme, absence d'exception |
-| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers`, `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle, correction de manche), `useInProgressMatches` (ordre et jeu introuvable) |
-| Présentation | `GameCard`, `ScoreTable`, `errorMessages`, `App` (`*.test.tsx`) | jsdom | rendu de carte, édition d'une manche (préremplissage, sauvegarde, annulation, focus, lecture seule), humanisation des erreurs et parcours V10 ; aucune page V11/V12/V13/V14 ne reçoit de test dédié |
+| Domaine | `*.test.ts` colocalisés | jsdom (configuration globale) | pureté, bornes, scoring, immuabilité, transitions, `game_snapshot` |
+| Données | `JsonGameRepository.test.ts` | jsdom (configuration globale) | 4 jeux, validation, copies profondes, refus des critères hors mode `criteria` |
+| Stockage | `storageClient.test.ts` + repositories | jsdom (configuration globale) + faux `StorageLike` | repli, upsert, déterminisme, guards de lecture, remontée des échecs d'écriture |
+| Présentation | hooks (`*.test.ts`) | jsdom | `useGames`, `usePlayers` (dont échec de sauvegarde), `useMatch` (dont Scopa par critères, Président, Papayoo, Bataille corse, fin manuelle, correction de manche, `game_snapshot`), `useStartMatch`, `useInProgressMatches` (ordre et reprise par `game_snapshot`) |
+| Présentation | `errorMessages`, `App` (`*.test.tsx`) | jsdom | humanisation des erreurs et parcours V10 |
 
-La V14 compte 153 tests. Conformément à la décision de version, `ScoreTable` reçoit un test ciblé pour la modification de manche ; `RoundInput`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage` et `ResultPage` restent sans test dédié. La vérification des 4 jeux et des parcours de reprise reste manuelle, et les règles sont couvertes par les tests du domaine, du stockage et des hooks.
+La suite compte 16 fichiers et 154 tests. Aucun test de composant dédié n'est maintenu (`GameCard`, `ScoreTable`, `RoundInput`, `RulesModal`, `RankingPodium`, `ResumeMatchBanner`, `MatchPage`, `ResultPage`) : la vérification des 4 jeux et des parcours de reprise reste manuelle, et les règles sont couvertes par les tests du domaine, du stockage et des hooks.
 
-`setupTests.ts` est branché dans la configuration de Vitest. Les tests React utilisent jsdom ; les tests du domaine et de l'infrastructure n'en ont pas besoin.
+`setupTests.ts` est branché dans la configuration de Vitest. L'environnement `jsdom` est appliqué globalement ; les tests du domaine et de l'infrastructure n'en ont pas besoin fonctionnellement.
 
 ## 9. Limites connues
 

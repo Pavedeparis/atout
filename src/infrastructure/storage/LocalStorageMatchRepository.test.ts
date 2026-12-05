@@ -111,6 +111,49 @@ describe('LocalStorageMatchRepository', () => {
     expect(repo.findAll()[0].id).toBe('m1');
   });
 
+  it('rejette les participants vides, sièges dupliqués, manches incohérentes et dates invalides', () => {
+    const store = createMemoryStorage();
+    const valid = makeMatch();
+    const invalid = [
+      { ...valid, id: 'no-participants', participants: [] },
+      { ...valid, id: 'negative-rounds', planned_rounds: -1 },
+      {
+        ...valid,
+        id: 'duplicate-seats',
+        participants: [
+          { player_id: 'p1', seat: 1, active: true, elimination_order: null },
+          { player_id: 'p2', seat: 1, active: true, elimination_order: null },
+        ],
+      },
+      {
+        ...valid,
+        id: 'non-continuous-seats',
+        participants: [
+          { player_id: 'p1', seat: 1, active: true, elimination_order: null },
+          { player_id: 'p2', seat: 3, active: true, elimination_order: null },
+        ],
+      },
+      { ...valid, id: 'invalid-date', started_at: 'pas-une-date' },
+      {
+        ...valid,
+        id: 'bad-positions',
+        rounds: [
+          { position: 1, input: { p1: 1 } },
+          { position: 3, input: { p1: 2 } },
+        ],
+      },
+    ];
+
+    store.setItem(
+      `${STORAGE_PREFIX}${STORAGE_KEYS.matches}`,
+      JSON.stringify([valid, ...invalid]),
+    );
+
+    const repo = new LocalStorageMatchRepository(store);
+
+    expect(repo.findAll().map((match) => match.id)).toEqual(['m1']);
+  });
+
   it('ne dépend pas des mutations ultérieures de l’objet sauvegardé', () => {
     const repo = new LocalStorageMatchRepository(createMemoryStorage());
     const match = makeMatch();

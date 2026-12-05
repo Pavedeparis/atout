@@ -158,6 +158,7 @@ export function createMatch(params: CreateMatchParams): Match {
   return {
     id,
     game_id: game.id,
+    game_snapshot: structuredClone(game),
     status: 'in_progress',
     started_at: startedAt,
     updated_at: startedAt,

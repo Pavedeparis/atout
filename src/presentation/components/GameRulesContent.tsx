@@ -78,7 +78,10 @@ export function GameRulesContent({ game }: GameRulesContentProps) {
   const descriptiveRules = game.rules
     ? Object.entries(game.rules).filter(([key]) => key !== 'round_limit')
     : [];
-  const hasCriteria = Boolean(game.criteria?.length);
+  // Les critères ne sont pertinents que pour un jeu dont le score repose
+  // réellement sur eux.
+  const hasCriteria =
+    game.scoring_kind === 'criteria' && Boolean(game.criteria?.length);
   const hasDescriptiveRules = descriptiveRules.length > 0;
 
   return (

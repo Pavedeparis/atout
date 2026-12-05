@@ -23,7 +23,7 @@ src/
         └── JsonGameRepository.test.ts
 ```
 
-Les tests tournent avec Vitest. L'environnement `jsdom` et le fichier `setupTests.ts` sont configurés dans `vitest.config.ts`.
+Les tests tournent avec Vitest. L'environnement `jsdom` et le fichier `setupTests.ts` sont configurés dans `vite.config.ts`, qui porte à la fois la configuration Vite et le bloc `test`.
 
 ## Conséquences
 **Positives :**

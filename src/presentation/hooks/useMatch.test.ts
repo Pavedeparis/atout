@@ -4,6 +4,7 @@ import type { Game, Match } from '../../domain/entities';
 import type { GameRepository } from '../../domain/ports/GameRepository';
 import { createContainer } from '../../container';
 import { createMemoryStorage } from '../../infrastructure/storage/storageClient';
+import { createMatch } from '../../domain/rules/matchRules';
 import { useMatch } from './useMatch';
 
 const manualGame: Game = {
@@ -444,7 +445,7 @@ describe('useMatch', () => {
     expect(second.result.current.inProgressMatch?.id).toBe('m1');
   });
 
-  it('reprend automatiquement la partie en cours quand matchId est absent', () => {
+  it('ne reprend pas automatiquement une partie quand matchId est absent', () => {
     const container = createContainer(createMemoryStorage());
     const now = createClock();
     const newId = createIdGenerator();
@@ -472,7 +473,8 @@ describe('useMatch', () => {
       }),
     );
 
-    expect(second.result.current.match?.id).toBe('m1');
+    expect(second.result.current.match).toBeNull();
+    expect(second.result.current.inProgressMatch?.id).toBe('m1');
   });
 
   it('signale une partie introuvable', () => {
@@ -579,5 +581,67 @@ describe('useMatch', () => {
     expect(hook.result.current.totals).toEqual({ p1: 12, p2: 0 });
     expect(hook.result.current.match?.status).toBe('finished');
     expect(hook.result.current.matchOver).toBe(true);
+  });
+
+  it('signale un échec de sauvegarde sans considérer la partie comme créée', () => {
+    const store = createMemoryStorage();
+    const failingStore = {
+      getItem: (key: string) => store.getItem(key),
+      setItem: () => {
+        throw new Error('Stockage plein');
+      },
+    };
+    const container = createContainer(failingStore);
+    const now = createClock();
+    const newId = createIdGenerator();
+    const hook = renderHook(() =>
+      useMatch({
+        gameRepository: container.gameRepository,
+        matchRepository: container.matchRepository,
+        now,
+        newId,
+      }),
+    );
+    let created: Match | null = null;
+
+    act(() => {
+      created = hook.result.current.startNewMatch({
+        gameId: 'papayoo',
+        playerIds: ['p1', 'p2', 'p3'],
+      });
+    });
+
+    expect(created).toBeNull();
+    expect(hook.result.current.match).toBeNull();
+    expect(hook.result.current.error ?? '').toContain('sauvegardée');
+    expect(container.matchRepository.findAll()).toHaveLength(0);
+  });
+
+  it('utilise la copie des règles embarquée quand le jeu a disparu du catalogue', () => {
+    const container = createContainer(createMemoryStorage());
+    const disappeared: Game = {
+      ...manualGame,
+      id: 'disparu',
+      name: 'Jeu disparu',
+    };
+    const match = createMatch({
+      id: 'm1',
+      game: disappeared,
+      playerIds: ['p1', 'p2'],
+      startedAt: '2026-01-01T00:00:00.000Z',
+    });
+    container.matchRepository.save(match);
+
+    const hook = renderHook(() =>
+      useMatch({
+        matchId: 'm1',
+        gameRepository: container.gameRepository,
+        matchRepository: container.matchRepository,
+      }),
+    );
+
+    expect(hook.result.current.match?.id).toBe('m1');
+    expect(hook.result.current.game?.name).toBe('Jeu disparu');
+    expect(hook.result.current.error).toBeNull();
   });
 });

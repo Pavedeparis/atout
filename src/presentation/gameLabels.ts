@@ -1,6 +1,7 @@
 import type {
   Criterion,
   CriterionAttribution,
+  CriterionTiePolicy,
   EndCondition,
   Game,
   RankingMode,
@@ -137,6 +138,12 @@ export function formatRoundLimit(limit: RoundLimit): string[] {
   }
 }
 
+const TIE_POLICY_LABELS: Record<CriterionTiePolicy, string> = {
+  none: 'aucun point en cas d’égalité',
+  shared: 'chaque ex æquo reçoit les points',
+  split: 'points répartis entre les ex æquo',
+};
+
 export function formatCriterionAttribution(criterion: Criterion): string {
   const base = ATTRIBUTION_LABELS[criterion.attribution];
 
@@ -144,11 +151,7 @@ export function formatCriterionAttribution(criterion: Criterion): string {
     return base;
   }
 
-  return `${base} (${
-    criterion.tie_policy === 'none'
-      ? 'aucun point en cas d’égalité'
-      : 'points partagés en cas d’égalité'
-  })`;
+  return `${base} (${TIE_POLICY_LABELS[criterion.tie_policy]})`;
 }
 
 export function formatRuleKey(key: string): string {

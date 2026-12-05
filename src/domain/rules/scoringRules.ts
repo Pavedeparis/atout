@@ -60,10 +60,36 @@ function computeCriteriaRoundScores(
         ([, value]) => value === maxValue,
       );
       const tiePolicy = criterion.tie_policy ?? 'none';
+      const points = toFiniteNumber(criterion.points, 0);
 
-      if (leaders.length === 1 || tiePolicy === 'shared') {
-        for (const [playerId] of leaders) {
-          awards.set(playerId, toFiniteNumber(criterion.points, 0));
+      if (leaders.length === 1) {
+        awards.set(leaders[0][0], points);
+      } else {
+        switch (tiePolicy) {
+          case 'none':
+            // Aucun ex æquo ne marque.
+            break;
+          case 'shared':
+            // Chaque ex æquo reçoit la totalité des points.
+            for (const [playerId] of leaders) {
+              awards.set(playerId, points);
+            }
+            break;
+          case 'split': {
+            // Répartition égale, arrondie au centième pour éviter le bruit
+            // des flottants dans les totaux affichés.
+            const share = Math.round((points / leaders.length) * 100) / 100;
+            for (const [playerId] of leaders) {
+              awards.set(playerId, share);
+            }
+            break;
+          }
+          default: {
+            const exhaustiveCheck: never = tiePolicy;
+            throw new Error(
+              `Politique d'égalité non supportée : "${String(exhaustiveCheck)}".`,
+            );
+          }
         }
       }
     }
@@ -225,43 +251,54 @@ export function isGameOver(
     return false;
   }
 
-  const chosenRounds =
-    plannedRounds !== null &&
-    Number.isInteger(plannedRounds) &&
-    plannedRounds > 0
-      ? plannedRounds
-      : null;
-  const expectedRounds =
-    chosenRounds ?? getExpectedRoundsCount(game, values.length);
+  switch (game.end_condition) {
+    case 'manual':
+    case 'last_active_player':
+      // Ces fins dépendent de l'état complet de la partie (statut, participants)
+      // et sont traitées par `isMatchOver`.
+      return false;
 
-  if (expectedRounds !== null && roundsCount >= expectedRounds) {
-    return true;
+    case 'rounds': {
+      const chosenRounds =
+        plannedRounds !== null &&
+        Number.isInteger(plannedRounds) &&
+        plannedRounds > 0
+          ? plannedRounds
+          : null;
+      const expectedRounds =
+        chosenRounds ?? getExpectedRoundsCount(game, values.length);
+
+      return expectedRounds !== null && roundsCount >= expectedRounds;
+    }
+
+    case 'target_score': {
+      // La cible n'est prise en compte que si le jeu termine sur ce critère.
+      if (game.target_score === null || roundsCount <= 0) {
+        return false;
+      }
+
+      const targetReached =
+        game.winning_direction === 'highest'
+          ? values.some((score) => score >= game.target_score!)
+          : values.some((score) => score <= game.target_score!);
+
+      if (!targetReached) {
+        return false;
+      }
+
+      const bestScore =
+        game.winning_direction === 'highest'
+          ? Math.max(...values)
+          : Math.min(...values);
+
+      return values.filter((score) => score === bestScore).length === 1;
+    }
+
+    default: {
+      const exhaustiveCheck: never = game.end_condition;
+      return exhaustiveCheck;
+    }
   }
-
-  if (game.target_score === null) {
-    return false;
-  }
-
-  // Une cible ne peut être atteinte qu'après au moins une manche.
-  if (roundsCount <= 0) {
-    return false;
-  }
-
-  const targetReached =
-    game.winning_direction === 'highest'
-      ? values.some((score) => score >= game.target_score!)
-      : values.some((score) => score <= game.target_score!);
-
-  if (!targetReached) {
-    return false;
-  }
-
-  const bestScore =
-    game.winning_direction === 'highest'
-      ? Math.max(...values)
-      : Math.min(...values);
-
-  return values.filter((score) => score === bestScore).length === 1;
 }
 
 /**

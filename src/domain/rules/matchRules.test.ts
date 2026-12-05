@@ -65,6 +65,15 @@ describe('matchRules', () => {
       ]);
     });
 
+    it('embarque une copie des règles du jeu dans la partie', () => {
+      const game = makeGame({ name: 'Jeu figé' });
+
+      const match = makeMatch(game);
+
+      expect(match.game_snapshot).toEqual(game);
+      expect(match.game_snapshot).not.toBe(game);
+    });
+
     it('accepte une fin manuelle quand le jeu autorise le choix du nombre de manches', () => {
       const game = makeGame({
         end_condition: 'rounds',

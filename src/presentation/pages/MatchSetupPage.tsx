@@ -5,7 +5,7 @@ import { canStartMatch, getExpectedRoundsCount } from '../../domain/rules/gameRu
 import { findInProgressDuplicate } from '../../domain/rules/matchRules';
 import { useGames } from '../hooks/useGames';
 import { usePlayers } from '../hooks/usePlayers';
-import { useMatch } from '../hooks/useMatch';
+import { useStartMatch } from '../hooks/useStartMatch';
 import { useInProgressMatches } from '../hooks/useInProgressMatches';
 import { PlayerSelector } from '../components/PlayerSelector';
 import { formatMatchError } from '../errorMessages';
@@ -25,12 +25,13 @@ export interface MatchSetupPageProps {
  */
 export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPageProps) {
   const { getGameById } = useGames();
-  const { players, addPlayer } = usePlayers();
-  const { startNewMatch, error } = useMatch();
+  const { players, addPlayer, error: playerError } = usePlayers();
+  const { startNewMatch, error } = useStartMatch();
   const inProgressMatches = useInProgressMatches();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [roundsText, setRoundsText] = useState('');
+  const [manualEnd, setManualEnd] = useState(false);
   const [duplicateMatch, setDuplicateMatch] = useState<Match | null>(null);
   const roundsInputId = useId();
   const reasonId = useId();
@@ -63,7 +64,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
 
   let plannedRounds: number | null = null;
   let roundsProblem: string | null = null;
-  if (chosen !== null) {
+  if (chosen !== null && !manualEnd) {
     const trimmedRounds = roundsText.trim();
     if (trimmedRounds === '') {
       roundsProblem = 'Indiquez le nombre de manches.';
@@ -205,18 +206,33 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
 
         <form className="setup-form__actions" onSubmit={handleSubmit}>
           {chosen !== null && (
-            <div className="field field--rounds">
-              <label htmlFor={roundsInputId}>Nombre de manches</label>
-              <input
-                id={roundsInputId}
-                type="number"
-                inputMode="numeric"
-                min={roundsMin}
-                max={roundsMax}
-                value={roundsText}
-                onChange={(event) => setRoundsText(event.target.value)}
-              />
-            </div>
+            <>
+              <div className="field field--end-mode">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={manualEnd}
+                    onChange={(event) => setManualEnd(event.target.checked)}
+                  />
+                  Fin manuelle (sans nombre de manches prévu)
+                </label>
+              </div>
+
+              {!manualEnd && (
+                <div className="field field--rounds">
+                  <label htmlFor={roundsInputId}>Nombre de manches</label>
+                  <input
+                    id={roundsInputId}
+                    type="number"
+                    inputMode="numeric"
+                    min={roundsMin}
+                    max={roundsMax}
+                    value={roundsText}
+                    onChange={(event) => setRoundsText(event.target.value)}
+                  />
+                </div>
+              )}
+            </>
           )}
 
           {expectedRounds !== null && (
@@ -231,6 +247,11 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
           {error && (
             <p className="form-error" role="alert">
               {formatMatchError(error, players, game)}
+            </p>
+          )}
+          {playerError && (
+            <p className="form-error" role="alert">
+              {playerError}
             </p>
           )}
 

@@ -16,8 +16,9 @@ function isPlayer(value: unknown): value is Player {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.name === 'string'
+    value.id.trim().length > 0 &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0
   );
 }
 
@@ -41,7 +42,7 @@ export class LocalStoragePlayerRepository implements PlayerRepository {
     return raw.filter(isPlayer);
   }
 
-  save(player: Player): void {
+  save(player: Player): boolean {
     const players = this.readAll();
     const index = players.findIndex((candidate) => candidate.id === player.id);
 
@@ -51,7 +52,7 @@ export class LocalStoragePlayerRepository implements PlayerRepository {
       players[index] = player;
     }
 
-    this.client.writeJson(STORAGE_KEYS.players, players);
+    return this.client.writeJson(STORAGE_KEYS.players, players);
   }
 
   findById(id: string): Player | null {

@@ -5,7 +5,8 @@ import type { Match } from '../entities';
  * Indépendant de la technologie de stockage et des hooks React.
  */
 export interface MatchRepository {
-  save(match: Match): void;
+  /** Sauvegarde la partie. Renvoie `false` si l'écriture a échoué. */
+  save(match: Match): boolean;
   findById(id: string): Match | null;
   /**
    * Parties en cours, de la plus récente à la plus ancienne.
