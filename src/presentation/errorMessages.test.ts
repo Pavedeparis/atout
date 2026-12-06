@@ -4,7 +4,6 @@ import { formatMatchError } from './errorMessages';
 
 const game: Game = {
   id: 'criteria-game',
-  source: 'custom',
   name: 'Jeu à critères',
   players_min: 2,
   players_max: 4,

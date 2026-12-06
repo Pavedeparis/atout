@@ -20,6 +20,16 @@ const MATCH_STATUSES: ReadonlySet<MatchStatus> = new Set([
   'abandoned',
 ]);
 
+function compareByUpdatedAtDesc(a: Match, b: Match): number {
+  const difference = Date.parse(b.updated_at) - Date.parse(a.updated_at);
+
+  if (difference !== 0) {
+    return difference;
+  }
+
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -90,12 +100,6 @@ function isMatch(value: unknown): value is Match {
     return false;
   }
 
-  // La copie des règles est optionnelle (compatibilité avec les anciennes
-  // parties) mais, si elle est présente, elle doit rester un objet.
-  if (value.game_snapshot !== undefined && !isRecord(value.game_snapshot)) {
-    return false;
-  }
-
   const participants = value.participants as Participant[];
   const seats = new Set<number>();
   const playerIds = new Set<string>();
@@ -160,20 +164,20 @@ export class LocalStorageMatchRepository implements MatchRepository {
   findAllInProgress(): Match[] {
     return this.readAll()
       .filter((match) => match.status === 'in_progress')
-      .sort((a, b) => {
-        const difference =
-          Date.parse(b.updated_at) - Date.parse(a.updated_at);
-
-        if (difference !== 0) {
-          return difference;
-        }
-
-        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-      });
+      .sort(compareByUpdatedAtDesc);
   }
 
   findInProgress(): Match | null {
     return this.findAllInProgress()[0] ?? null;
+  }
+
+  findAllResumable(): Match[] {
+    return this.readAll()
+      .filter(
+        (match) =>
+          match.status === 'in_progress' || match.status === 'paused',
+      )
+      .sort(compareByUpdatedAtDesc);
   }
 
   findAll(): Match[] {

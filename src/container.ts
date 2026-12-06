@@ -15,7 +15,8 @@ export interface Container {
 
 /**
  * Compose les implémentations concrètes autour d'un stockage partagé.
- * La factory est utilisée par les tests avec un faux StorageLike.
+ * L'application l'utilise via `ContainerProvider` ; les tests peuvent passer
+ * un faux `StorageLike`.
  */
 export function createContainer(
   store: StorageLike = resolveStorage(),
@@ -25,18 +26,4 @@ export function createContainer(
     matchRepository: new LocalStorageMatchRepository(store),
     playerRepository: new LocalStoragePlayerRepository(store),
   };
-}
-
-let singleton: Container | null = null;
-
-/**
- * Conteneur paresseux de l'application.
- * Rien n'est évalué à l'import : le stockage n'est résolu qu'au premier appel.
- */
-export function getContainer(): Container {
-  if (singleton === null) {
-    singleton = createContainer();
-  }
-
-  return singleton;
 }

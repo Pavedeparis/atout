@@ -16,7 +16,7 @@ const validRawGame = (overrides: Record<string, unknown> = {}): Record<string, u
 });
 
 describe('JsonGameRepository', () => {
-  it('charge les 4 jeux modèles, tous marqués comme builtin', () => {
+  it('charge les 4 jeux modèles', () => {
     const repo = new JsonGameRepository();
     const games = repo.findAll();
 
@@ -27,7 +27,6 @@ describe('JsonGameRepository', () => {
       'scopa',
       'bataille-corse',
     ]);
-    expect(games.every((game) => game.source === 'builtin')).toBe(true);
   });
 
   it('retourne null pour un identifiant inexistant et le jeu attendu sinon', () => {

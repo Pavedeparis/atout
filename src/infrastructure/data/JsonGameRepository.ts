@@ -358,7 +358,6 @@ function normalizeGame(raw: unknown, index: number): Game {
 
   return {
     id,
-    source: 'builtin',
     name,
     players_min: playersMin,
     players_max: playersMax,

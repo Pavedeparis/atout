@@ -9,6 +9,7 @@ import type {
 } from '../../domain/entities';
 import { resolveRankLabel } from '../../domain/rules/scoringRules';
 import { ATTRIBUTION_LABELS, formatPoints } from '../gameLabels';
+import { Button } from './Button';
 
 export interface RoundInputProps {
   game: Game;
@@ -429,21 +430,13 @@ export function RoundInput({
         )}
 
         <div className="round-input__actions">
-          <button
-            type="submit"
-            className="button button--primary"
-            disabled={disabled}
-          >
+          <Button type="submit" disabled={disabled}>
             {submitLabel}
-          </button>
+          </Button>
           {onCancel && (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={onCancel}
-            >
+            <Button variant="secondary" onClick={onCancel}>
               Annuler
-            </button>
+            </Button>
           )}
         </div>
       </form>

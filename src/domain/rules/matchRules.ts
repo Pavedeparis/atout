@@ -17,13 +17,19 @@ export interface CreateMatchParams {
 }
 
 function assertMatchIsEditable(match: Match): void {
+  if (match.status === 'in_progress') {
+    return;
+  }
+
+  if (match.status === 'paused') {
+    throw new Error(`La partie "${match.id}" est en pause.`);
+  }
+
   if (match.status === 'finished') {
     throw new Error(`La partie "${match.id}" est déjà terminée.`);
   }
 
-  if (match.status === 'abandoned') {
-    throw new Error(`La partie "${match.id}" est abandonnée.`);
-  }
+  throw new Error(`La partie "${match.id}" est abandonnée.`);
 }
 
 function assertGameMatches(match: Match, game: Game): void {
@@ -119,12 +125,13 @@ function hasSamePlayerSet(
 }
 
 /**
- * Cherche une partie en cours identique à une configuration de lancement :
+ * Cherche une partie reprenable identique à une configuration de lancement :
  * même jeu et même ensemble de joueurs, quel que soit l'ordre des sièges.
+ * Une partie en pause reste reprenable et compte donc comme un doublon.
  * Les parties fournies sont parcourues dans l'ordre reçu ; avec une liste
  * triée de la plus récente à la plus ancienne, la partie la plus récente gagne.
  */
-export function findInProgressDuplicate(
+export function findResumableDuplicate(
   matches: readonly Match[],
   gameId: string,
   playerIds: readonly string[],
@@ -132,7 +139,7 @@ export function findInProgressDuplicate(
   return (
     matches.find(
       (match) =>
-        match.status === 'in_progress' &&
+        (match.status === 'in_progress' || match.status === 'paused') &&
         match.game_id === gameId &&
         hasSamePlayerSet(match, playerIds),
     ) ?? null
@@ -158,7 +165,6 @@ export function createMatch(params: CreateMatchParams): Match {
   return {
     id,
     game_id: game.id,
-    game_snapshot: structuredClone(game),
     status: 'in_progress',
     started_at: startedAt,
     updated_at: startedAt,
@@ -258,6 +264,74 @@ export function finishMatch(match: Match, updatedAt: string): Match {
   return {
     ...match,
     status: 'finished',
+    updated_at: updatedAt,
+  };
+}
+
+/**
+ * Met une partie en cours en pause sans perdre ses manches ni ses participants.
+ * Une partie déjà en pause reste inchangée.
+ */
+export function pauseMatch(match: Match, updatedAt: string): Match {
+  if (match.status === 'paused') {
+    return match;
+  }
+
+  if (match.status === 'finished') {
+    throw new Error(`La partie "${match.id}" est déjà terminée.`);
+  }
+
+  if (match.status === 'abandoned') {
+    throw new Error(`La partie "${match.id}" est abandonnée.`);
+  }
+
+  return {
+    ...match,
+    status: 'paused',
+    updated_at: updatedAt,
+  };
+}
+
+/**
+ * Reprend une partie en pause en la rendant de nouveau active.
+ * Une partie déjà active reste inchangée.
+ */
+export function resumeMatch(match: Match, updatedAt: string): Match {
+  if (match.status === 'in_progress') {
+    return match;
+  }
+
+  if (match.status === 'finished') {
+    throw new Error(`La partie "${match.id}" est déjà terminée.`);
+  }
+
+  if (match.status === 'abandoned') {
+    throw new Error(`La partie "${match.id}" est abandonnée.`);
+  }
+
+  return {
+    ...match,
+    status: 'in_progress',
+    updated_at: updatedAt,
+  };
+}
+
+/**
+ * Clôture une partie avant sa fin prévue, en conservant ses manches.
+ * Une partie déjà abandonnée reste inchangée.
+ */
+export function abandonMatch(match: Match, updatedAt: string): Match {
+  if (match.status === 'abandoned') {
+    return match;
+  }
+
+  if (match.status === 'finished') {
+    throw new Error(`La partie "${match.id}" est déjà terminée.`);
+  }
+
+  return {
+    ...match,
+    status: 'abandoned',
     updated_at: updatedAt,
   };
 }

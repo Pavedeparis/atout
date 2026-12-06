@@ -12,7 +12,6 @@ import {
 
 const makeGame = (overrides: Partial<Game> = {}): Game => ({
   id: 'generic-game',
-  source: 'builtin',
   name: 'Jeu Générique',
   players_min: 2,
   players_max: 8,

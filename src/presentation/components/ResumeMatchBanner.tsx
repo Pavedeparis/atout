@@ -1,5 +1,6 @@
 import type { Game, Match } from '../../domain/entities';
-import { formatRounds } from '../gameLabels';
+import { formatRounds, MATCH_STATUS_LABELS } from '../gameLabels';
+import { Button } from './Button';
 
 export interface ResumeMatchEntry {
   match: Match;
@@ -24,22 +25,37 @@ export function ResumeMatchBanner({
     return null;
   }
 
+  const includesPaused = matches.some(
+    ({ match }) => match.status === 'paused',
+  );
+  const intro =
+    matches.length === 1
+      ? matches[0].match.status === 'paused'
+        ? 'Une partie est en pause. Reprenez-la là où vous l’avez laissée.'
+        : 'Une partie est en cours. Reprenez-la là où vous l’avez laissée.'
+      : includesPaused
+        ? 'Plusieurs parties sont en cours ou en pause. Choisissez celle à reprendre.'
+        : 'Plusieurs parties sont en cours. Choisissez celle à reprendre.';
+
   return (
     <section className="resume-banner" aria-labelledby="resume-banner-title">
       <div className="resume-banner__header">
         <h2 id="resume-banner-title">Reprendre une partie</h2>
-        <p className="resume-banner__intro">
-          {matches.length === 1
-            ? 'Une partie est en cours. Reprenez-la là où vous l’avez laissée.'
-            : 'Plusieurs parties sont en cours. Choisissez celle à reprendre.'}
-        </p>
+        <p className="resume-banner__intro">{intro}</p>
       </div>
 
       <ul className="resume-banner__list">
         {matches.map(({ match, game }) => (
           <li key={match.id} className="resume-banner__item">
             <div className="resume-banner__details">
-              <p className="resume-banner__game">{game.name}</p>
+              <div className="resume-banner__title">
+                <p className="resume-banner__game">{game.name}</p>
+                {match.status === 'paused' && (
+                  <span className="badge badge--paused">
+                    {MATCH_STATUS_LABELS.paused}
+                  </span>
+                )}
+              </div>
               <p className="resume-banner__meta">
                 {match.rounds.length === 0
                   ? 'Aucune manche jouée'
@@ -48,13 +64,7 @@ export function ResumeMatchBanner({
                     }`}
               </p>
             </div>
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => onResume(match.id)}
-            >
-              Reprendre
-            </button>
+            <Button onClick={() => onResume(match.id)}>Reprendre</Button>
           </li>
         ))}
       </ul>

@@ -173,19 +173,36 @@ Atout — Feuille de route de la V1 au MVP
 
 ---
 
-## V15 — Durcissement et corrections
+## V15 — Durcissement, corrections, pause et abandon
 
-**Objectif :** corriger les points relevés après la fin du MVP, sans ajouter de fonctionnalité métier.
+**Objectif :** corriger les points relevés après la fin du MVP et permettre d'interrompre une partie pour la reprendre plus tard, ou de l'abandonner sans perdre l'historique déjà saisi.
+
+**Durcissement et corrections :**
 
 - Persistance : `MatchRepository.save` et `PlayerRepository.save` renvoient un booléen ; `useMatch`, `usePlayers` et `useStartMatch` affichent l'échec et n'appliquent pas la modification.
 - `ErrorBoundary` global dans `main.tsx` ; un catalogue `games.json` invalide affiche un écran explicite.
 - `useStartMatch` sépare la création d'une partie de `useMatch`, qui ne charge plus de partie sans `matchId`.
-- `Match.game_snapshot` embarque les règles du jeu au lancement ; la reprise privilégie cette copie.
 - `isGameOver` suit `end_condition` ; une cible n'est évaluée que pour `target_score`.
 - `Criterion.tie_policy` accepte `none`, `shared` et `split` (répartition à parts égales, arrondie au centième).
 - Guards de lecture durcis (participants, sièges, manches, dates) et affichage des rangs `hierarchy` dans `ScoreTable`.
 - Fin manuelle proposée à la préparation ; focus trap dans `RulesModal` ; critères affichés et acceptés uniquement pour `scoring_kind: 'criteria'`.
 - `vite.config.ts` unique : le bloc `test` y est intégré et `vitest.config.ts` est supprimé.
-- Aucun test de composant maintenu ; la suite compte 16 fichiers et 154 tests.
+- `ContainerContext`, `ContainerProvider`, `useContainer`, `Button` et `BackButton` centralisent l'injection des dépendances et les actions de navigation.
+- Le jeu est relu depuis le catalogue à chaque ouverture ; `Game.source` et `Match.game_snapshot` sont retirés.
 
-**Vérification :** `npm run typecheck`, `npm run lint`, `npm run test:run` et `npm run build` passent. Pause/reprise/abandon et le cas particulier de la Bataille corse restent reportés.
+**Pause et abandon :**
+
+- Le statut `paused` est désormais exposé dans l'UI. Les transitions du domaine sont explicites : `pauseMatch`, `resumeMatch` et `abandonMatch`. Elles sont idempotentes dans leur statut cible, refusent une partie `finished` et conservent manches, participants et dates de création.
+- Une partie `paused` n'est plus modifiable : `addRound`, `updateRound` et `eliminateParticipant` exigent `in_progress` et renvoient un message dédié. Le domaine accepte encore `finishMatch(paused)`, mais l'interface ne propose pas « Terminer la partie » tant que la partie est en pause.
+- `MatchPage` expose « Mettre en pause », « Reprendre la partie » et « Abandonner la partie ». Une fois la partie en pause, le panneau propose de la reprendre, de revenir à la bibliothèque ou de l'abandonner. L'abandon demande une confirmation inline ; après succès, la page reste ouverte et affiche le panneau « Partie abandonnée » avec les scores en lecture seule.
+- `useMatch` orchestre les trois nouvelles actions et vérifie le booléen de sauvegarde. La reprise passe par la finalisation habituelle : si la condition de fin était déjà remplie, la partie est clôturée immédiatement.
+- `MatchRepository.findAllResumable()` renvoie les parties `in_progress` et `paused`, triées par `updated_at` puis `id`. `findAllInProgress()` reste strictement limité aux parties en cours. Le stockage accepte et relit désormais le statut `paused`.
+- `findInProgressDuplicate` devient `findResumableDuplicate` et considère une partie en pause comme un doublon. `useInProgressMatches` devient `useResumableMatches` et alimente la bannière avec les deux statuts.
+- `ResumeMatchBanner` affiche un badge « Partie en pause » pour distinguer les parties suspendues. `MatchSetupPage` adapte son avertissement de doublon au statut de la partie trouvée.
+- Ouvrir une partie en pause depuis la bannière la relance immédiatement : `MatchPage` limite cette reprise automatique au montage initial, afin qu'une pause déclenchée depuis l'écran conserve le panneau d'actions.
+- Les libellés de statut sont centralisés dans `gameLabels.ts` (`MATCH_STATUS_LABELS`). Les styles de pause, d'abandon, de confirmation et de badge sont ajoutés dans `App.css`.
+- Tests ajoutés ou adaptés : transitions du domaine, refus d'édition en pause, `findAllResumable`, actions de `useMatch`, reprise et abandon, ordre des parties en pause, et reprise directe depuis la bannière via le parcours `App`. `docs/contenu.md` est mis à jour ; aucun ADR n'est modifié.
+
+**Vérification :** `npm run typecheck`, `npm run lint`, `npm run test:run` (16 fichiers, 165 tests) et `npm run build` passent. La reprise directe d'une partie en pause depuis la bannière est couverte par `App.test.tsx` ; les autres parcours de pause, reprise, abandon et reprise après fermeture restent à valider manuellement dans le navigateur.
+
+---

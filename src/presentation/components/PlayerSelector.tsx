@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Player } from '@/domain/entities';
+import { Button } from './Button';
 
 export interface PlayerSelectorProps {
   players: readonly Player[];
@@ -95,13 +96,13 @@ export function PlayerSelector({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <button
+          <Button
             type="submit"
-            className="button button--secondary"
+            variant="secondary"
             disabled={name.trim() === ''}
           >
             Ajouter
-          </button>
+          </Button>
         </form>
       </div>
     </section>

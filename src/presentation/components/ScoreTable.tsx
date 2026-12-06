@@ -9,6 +9,7 @@ import {
   computeRoundScores,
   resolveRankLabel,
 } from '../../domain/rules/scoringRules';
+import { Button } from './Button';
 import { RoundInput } from './RoundInput';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -198,9 +199,9 @@ export function ScoreTable({
                   ))}
                   {canEdit && (
                     <td>
-                      <button
-                        type="button"
-                        className="button button--secondary score-table__edit"
+                      <Button
+                        variant="secondary"
+                        className="score-table__edit"
                         aria-label={`Modifier la manche ${round.position}`}
                         ref={(node) => {
                           if (node) {
@@ -212,7 +213,7 @@ export function ScoreTable({
                         onClick={() => setEditingPosition(round.position)}
                       >
                         Modifier
-                      </button>
+                      </Button>
                     </td>
                   )}
                 </tr>

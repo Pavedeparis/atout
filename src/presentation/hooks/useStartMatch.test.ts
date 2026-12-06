@@ -15,17 +15,23 @@ function createIdGenerator() {
   return () => `m${(id += 1)}`;
 }
 
+function setup(store = createMemoryStorage()) {
+  const container = createContainer(store);
+  const hook = renderHook(() =>
+    useStartMatch({
+      gameRepository: container.gameRepository,
+      matchRepository: container.matchRepository,
+      now: createClock(),
+      newId: createIdGenerator(),
+    }),
+  );
+
+  return { container, hook };
+}
+
 describe('useStartMatch', () => {
-  it('crée et persiste une partie avec une copie des règles', () => {
-    const container = createContainer(createMemoryStorage());
-    const hook = renderHook(() =>
-      useStartMatch({
-        gameRepository: container.gameRepository,
-        matchRepository: container.matchRepository,
-        now: createClock(),
-        newId: createIdGenerator(),
-      }),
-    );
+  it('crée et persiste une partie', () => {
+    const { container, hook } = setup();
     let created: Match | null = null;
 
     act(() => {
@@ -36,9 +42,71 @@ describe('useStartMatch', () => {
     });
 
     expect(created).not.toBeNull();
-    expect(created!.game_snapshot?.id).toBe('papayoo');
     expect(container.matchRepository.findById(created!.id)).not.toBeNull();
     expect(hook.result.current.error).toBeNull();
+  });
+
+  it('refuse un nombre de joueurs invalide sans sauvegarder', () => {
+    const { container, hook } = setup();
+    let created: Match | null = null;
+
+    act(() => {
+      created = hook.result.current.startNewMatch({
+        gameId: 'papayoo',
+        playerIds: ['p1', 'p2'],
+      });
+    });
+
+    expect(created).toBeNull();
+    expect(hook.result.current.error ?? '').toContain('minimum');
+    expect(container.matchRepository.findAll()).toHaveLength(0);
+  });
+
+  it('signale un jeu inconnu', () => {
+    const { hook } = setup();
+    let created: Match | null = null;
+
+    act(() => {
+      created = hook.result.current.startNewMatch({
+        gameId: 'jeu-inconnu',
+        playerIds: ['p1', 'p2', 'p3'],
+      });
+    });
+
+    expect(created).toBeNull();
+    expect(hook.result.current.error ?? '').toContain('Jeu introuvable');
+  });
+
+  it('refuse plannedRounds pour un jeu qui ne le permet pas', () => {
+    const { container, hook } = setup();
+    let created: Match | null = null;
+
+    act(() => {
+      created = hook.result.current.startNewMatch({
+        gameId: 'papayoo',
+        playerIds: ['p1', 'p2', 'p3'],
+        plannedRounds: 2,
+      });
+    });
+
+    expect(created).toBeNull();
+    expect(hook.result.current.error ?? '').toContain("n'autorise pas");
+    expect(container.matchRepository.findAll()).toHaveLength(0);
+  });
+
+  it('accepte un nombre de manches choisi', () => {
+    const { hook } = setup();
+    let created: Match | null = null;
+
+    act(() => {
+      created = hook.result.current.startNewMatch({
+        gameId: 'president',
+        playerIds: ['p1', 'p2', 'p3'],
+        plannedRounds: 2,
+      });
+    });
+
+    expect((created as Match | null)?.planned_rounds).toBe(2);
   });
 
   it('signale un échec de sauvegarde sans renvoyer de partie', () => {
@@ -49,15 +117,7 @@ describe('useStartMatch', () => {
         throw new Error('Stockage plein');
       },
     };
-    const container = createContainer(failingStore);
-    const hook = renderHook(() =>
-      useStartMatch({
-        gameRepository: container.gameRepository,
-        matchRepository: container.matchRepository,
-        now: createClock(),
-        newId: createIdGenerator(),
-      }),
-    );
+    const { container, hook } = setup(failingStore);
     let created: Match | null = null;
 
     act(() => {
@@ -69,5 +129,6 @@ describe('useStartMatch', () => {
 
     expect(created).toBeNull();
     expect(hook.result.current.error ?? '').toContain('sauvegardée');
+    expect(container.matchRepository.findAll()).toHaveLength(0);
   });
 });

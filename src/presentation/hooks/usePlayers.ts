@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Player } from '../../domain/entities';
 import type { PlayerRepository } from '../../domain/ports/PlayerRepository';
 import { normalizeText } from '../../domain/rules/gameRules';
-import { getContainer } from '../../container';
+import { useOptionalContainer } from '../useContainer';
 import { defaultNewId, getErrorMessage } from './hookDefaults';
 
 export interface UsePlayersOptions {
@@ -23,10 +23,18 @@ export interface UsePlayersResult {
  * L'anti-doublon ignore la casse, les accents et les espaces superflus.
  */
 export function usePlayers(options: UsePlayersOptions = {}): UsePlayersResult {
+  const container = useOptionalContainer();
   const playerRepository = useMemo(
-    () => options.playerRepository ?? getContainer().playerRepository,
-    [options.playerRepository],
+    () => options.playerRepository ?? container?.playerRepository,
+    [options.playerRepository, container],
   );
+
+  if (!playerRepository) {
+    throw new Error(
+      'usePlayers nécessite un PlayerRepository (option ou ContainerProvider).',
+    );
+  }
+
   const newId = options.newId ?? defaultNewId;
 
   const [players, setPlayers] = useState<Player[]>(() =>

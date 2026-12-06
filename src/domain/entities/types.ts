@@ -15,7 +15,6 @@ export type CriterionAttribution = 'most' | 'each' | 'per_unit';
  */
 export type CriterionTiePolicy = 'none' | 'shared' | 'split';
 export type WinningDirection = 'highest' | 'lowest';
-export type GameSource = 'builtin' | 'custom';
 export type EndCondition =
   | 'rounds'
   | 'target_score'
@@ -30,8 +29,6 @@ export type JsonValue =
   | null
   | { [key: string]: JsonValue }
   | JsonValue[];
-
-export type JsonObject = { [key: string]: JsonValue };
 
 /**
  * Formats de saisie d'une manche selon le mode de comptage du jeu.
@@ -74,7 +71,6 @@ export type RoundLimit =
   | { type: 'fixed'; rounds: number }
   | { type: 'per_player'; rounds: number }
   | { type: 'by_player_count'; ranges: RoundRange[] }
-  /** Le nombre de manches est choisi au lancement de la partie. */
   | { type: 'chosen'; min?: number; max?: number };
 
 /**
@@ -88,7 +84,6 @@ export interface GameRules {
 
 export interface Game {
   id: string;
-  source: GameSource;
   name: string;
   players_min: number;
   players_max: number;
@@ -113,13 +108,6 @@ export interface Participant {
 export interface Match {
   id: string;
   game_id: string;
-  /**
-   * Copie des règles du jeu au moment de la création de la partie.
-   * Elle garantit qu'une partie reste jouable et interprétable même si le
-   * catalogue change ou si le jeu disparaît. Optionnelle pour rester
-   * compatible avec les parties déjà enregistrées.
-   */
-  game_snapshot?: Game;
   status: MatchStatus;
   started_at: string;
   updated_at: string;

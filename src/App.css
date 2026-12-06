@@ -68,6 +68,16 @@
   }
 }
 
+.button--danger {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.45);
+
+  &:hover:not(:disabled) {
+    border-color: #b91c1c;
+  }
+}
+
 /* ----- Bibliothèque ----- */
 
 .library-page__header {
@@ -254,6 +264,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.resume-banner__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .resume-banner__game {
@@ -756,6 +773,11 @@
   background: rgba(220, 38, 38, 0.12);
 }
 
+.badge--paused {
+  color: #a16207;
+  background: rgba(234, 179, 8, 0.16);
+}
+
 .badge--winner {
   color: var(--accent);
   background: var(--accent-bg);
@@ -917,6 +939,8 @@
 }
 
 .match-actions,
+.match-paused,
+.match-abandoned,
 .match-finished {
   display: flex;
   flex-direction: column;
@@ -931,6 +955,51 @@
   h2 {
     margin: 0;
   }
+}
+
+.match-paused {
+  border-color: rgba(234, 179, 8, 0.45);
+  background: rgba(234, 179, 8, 0.08);
+}
+
+.match-abandoned {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.match-actions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.match-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: 10px;
+  background: var(--bg);
+
+  h3 {
+    margin: 0;
+    font-size: 17px;
+    color: var(--text-h);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text);
+  }
+}
+
+.match-confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 /* ----- Modale des règles ----- */

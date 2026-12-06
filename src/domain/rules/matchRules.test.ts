@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Game, Match } from '../entities';
 import {
+  abandonMatch,
   addRound,
   createMatch,
   eliminateParticipant,
-  findInProgressDuplicate,
+  findResumableDuplicate,
   finishMatch,
+  pauseMatch,
+  resumeMatch,
   updateRound,
 } from './matchRules';
 import {
@@ -18,7 +21,6 @@ const startedAt = '2026-12-01T20:00:00.000Z';
 
 const makeGame = (overrides: Partial<Game> = {}): Game => ({
   id: 'generic-game',
-  source: 'builtin',
   name: 'Jeu Générique',
   players_min: 2,
   players_max: 6,
@@ -63,15 +65,6 @@ describe('matchRules', () => {
         { player_id: 'p2', seat: 2, active: true, elimination_order: null },
         { player_id: 'p3', seat: 3, active: true, elimination_order: null },
       ]);
-    });
-
-    it('embarque une copie des règles du jeu dans la partie', () => {
-      const game = makeGame({ name: 'Jeu figé' });
-
-      const match = makeMatch(game);
-
-      expect(match.game_snapshot).toEqual(game);
-      expect(match.game_snapshot).not.toBe(game);
     });
 
     it('accepte une fin manuelle quand le jeu autorise le choix du nombre de manches', () => {
@@ -207,11 +200,16 @@ describe('matchRules', () => {
       ).toThrow(/ne correspond pas/);
     });
 
-    it('refuse une partie terminée ou abandonnée', () => {
+    it('refuse une partie en pause, terminée ou abandonnée', () => {
       const game = makeGame();
       const match = makeMatch();
+      const paused = pauseMatch(match, '2026-12-01T20:04:00.000Z');
       const finished = finishMatch(match, '2026-12-01T20:05:00.000Z');
       const abandoned: Match = { ...match, status: 'abandoned' };
+
+      expect(() =>
+        addRound(paused, game, { p1: 1, p2: 2, p3: 3 }, '2026-12-01T20:06:00.000Z'),
+      ).toThrow(/en pause/);
 
       expect(() =>
         addRound(finished, game, { p1: 1, p2: 2, p3: 3 }, '2026-12-01T20:06:00.000Z'),
@@ -305,9 +303,20 @@ describe('matchRules', () => {
       expect(match).toEqual(snapshot);
     });
 
-    it('refuse une partie terminée et un jeu incohérent', () => {
+    it('refuse une partie en pause ou terminée et un jeu incohérent', () => {
       const { game, match } = makeThreeRoundMatch();
+      const paused = pauseMatch(match, '2026-12-01T20:09:00.000Z');
       const finished = finishMatch(match, '2026-12-01T20:10:00.000Z');
+
+      expect(() =>
+        updateRound(
+          paused,
+          game,
+          1,
+          { p1: 1, p2: 2, p3: 3 },
+          '2026-12-01T20:11:00.000Z',
+        ),
+      ).toThrow(/en pause/);
 
       expect(() =>
         updateRound(
@@ -359,18 +368,13 @@ describe('matchRules', () => {
       expect(finishMatch(finished, '2026-12-01T20:30:00.000Z')).toBe(finished);
     });
 
-    it('refuse une partie abandonnée et accepte une partie en pause', () => {
+    it('refuse une partie abandonnée', () => {
       const match = makeMatch();
       const abandoned: Match = { ...match, status: 'abandoned' };
-      const paused: Match = { ...match, status: 'paused' };
 
       expect(() =>
         finishMatch(abandoned, '2026-12-01T20:20:00.000Z'),
       ).toThrow(/abandonnée/);
-
-      expect(finishMatch(paused, '2026-12-01T20:20:00.000Z').status).toBe(
-        'finished',
-      );
     });
   });
 
@@ -452,10 +456,15 @@ describe('matchRules', () => {
       ).toThrow(/dernier joueur actif/);
     });
 
-    it('refuse une partie terminée ou abandonnée', () => {
+    it('refuse une partie en pause, terminée ou abandonnée', () => {
       const match = makeMatch();
+      const paused = pauseMatch(match, '2026-12-01T20:09:00.000Z');
       const finished = finishMatch(match, '2026-12-01T20:10:00.000Z');
       const abandoned: Match = { ...match, status: 'abandoned' };
+
+      expect(() =>
+        eliminateParticipant(paused, 'p3', '2026-12-01T20:11:00.000Z'),
+      ).toThrow(/en pause/);
 
       expect(() =>
         eliminateParticipant(finished, 'p3', '2026-12-01T20:11:00.000Z'),
@@ -467,29 +476,37 @@ describe('matchRules', () => {
     });
   });
 
-  describe('findInProgressDuplicate', () => {
+  describe('findResumableDuplicate', () => {
     it('détecte le même jeu avec le même ensemble de joueurs, quel que soit l’ordre', () => {
       const game = makeGame();
       const match = makeMatch(game);
+      const paused = pauseMatch(match, '2026-12-01T20:05:00.000Z');
 
       expect(
-        findInProgressDuplicate([match], game.id, ['p3', 'p1', 'p2']),
+        findResumableDuplicate([match], game.id, ['p3', 'p1', 'p2']),
       ).toBe(match);
+      expect(
+        findResumableDuplicate([paused], game.id, ['p3', 'p1', 'p2']),
+      ).toBe(paused);
     });
 
-    it('ignore un autre jeu, un autre ensemble de joueurs ou une partie terminée', () => {
+    it('ignore un autre jeu, un autre ensemble de joueurs ou une partie non reprenable', () => {
       const game = makeGame();
       const match = makeMatch(game);
       const finished = finishMatch(match, '2026-12-01T20:10:00.000Z');
+      const abandoned = abandonMatch(match, '2026-12-01T20:11:00.000Z');
 
       expect(
-        findInProgressDuplicate([match], 'other-game', ['p1', 'p2', 'p3']),
+        findResumableDuplicate([match], 'other-game', ['p1', 'p2', 'p3']),
       ).toBeNull();
       expect(
-        findInProgressDuplicate([match], game.id, ['p1', 'p2']),
+        findResumableDuplicate([match], game.id, ['p1', 'p2']),
       ).toBeNull();
       expect(
-        findInProgressDuplicate([finished], game.id, ['p1', 'p2', 'p3']),
+        findResumableDuplicate([finished], game.id, ['p1', 'p2', 'p3']),
+      ).toBeNull();
+      expect(
+        findResumableDuplicate([abandoned], game.id, ['p1', 'p2', 'p3']),
       ).toBeNull();
     });
 
@@ -507,12 +524,108 @@ describe('matchRules', () => {
       };
 
       expect(
-        findInProgressDuplicate(
+        findResumableDuplicate(
           [recent, older],
           game.id,
           ['p1', 'p2', 'p3'],
         )?.id,
       ).toBe('recent');
+    });
+  });
+
+  describe('transitions pause, reprise et abandon', () => {
+    const transitionAt = '2026-12-01T20:15:00.000Z';
+
+    it('met en pause sans modifier les manches ni les participants', () => {
+      const game = makeGame();
+      const match = addRound(
+        makeMatch(),
+        game,
+        { p1: 1, p2: 2, p3: 3 },
+        '2026-12-01T20:01:00.000Z',
+      );
+      const snapshot = structuredClone(match);
+
+      const paused = pauseMatch(match, transitionAt);
+
+      expect(paused).not.toBe(match);
+      expect(paused.status).toBe('paused');
+      expect(paused.updated_at).toBe(transitionAt);
+      expect(paused.rounds).toBe(match.rounds);
+      expect(paused.participants).toBe(match.participants);
+      expect(match).toEqual(snapshot);
+    });
+
+    it('est idempotent sur une partie déjà dans le statut cible', () => {
+      const match = makeMatch();
+      const paused = pauseMatch(match, transitionAt);
+      const abandoned = abandonMatch(match, transitionAt);
+
+      expect(pauseMatch(paused, '2026-12-01T20:16:00.000Z')).toBe(paused);
+      expect(resumeMatch(match, '2026-12-01T20:16:00.000Z')).toBe(match);
+      expect(
+        abandonMatch(abandoned, '2026-12-01T20:16:00.000Z'),
+      ).toBe(abandoned);
+    });
+
+    it('reprend une partie en pause en la rendant de nouveau active', () => {
+      const match = makeMatch();
+      const paused = pauseMatch(match, transitionAt);
+
+      const resumed = resumeMatch(paused, '2026-12-01T20:16:00.000Z');
+
+      expect(resumed).not.toBe(paused);
+      expect(resumed.status).toBe('in_progress');
+      expect(resumed.updated_at).toBe('2026-12-01T20:16:00.000Z');
+      expect(resumed.rounds).toBe(paused.rounds);
+      expect(resumed.participants).toBe(paused.participants);
+    });
+
+    it('abandonne une partie en cours ou en pause en conservant son historique', () => {
+      const match = makeMatch();
+      const paused = pauseMatch(match, transitionAt);
+
+      const abandoned = abandonMatch(paused, '2026-12-01T20:16:00.000Z');
+
+      expect(abandoned).not.toBe(paused);
+      expect(abandoned.status).toBe('abandoned');
+      expect(abandoned.updated_at).toBe('2026-12-01T20:16:00.000Z');
+      expect(abandoned.rounds).toBe(paused.rounds);
+      expect(abandoned.participants).toBe(paused.participants);
+    });
+
+    it('refuse la pause, la reprise et l’abandon après la fin', () => {
+      const finished = finishMatch(makeMatch(), transitionAt);
+
+      expect(() =>
+        pauseMatch(finished, '2026-12-01T20:16:00.000Z'),
+      ).toThrow(/terminée/);
+      expect(() =>
+        resumeMatch(finished, '2026-12-01T20:16:00.000Z'),
+      ).toThrow(/terminée/);
+      expect(() =>
+        abandonMatch(finished, '2026-12-01T20:16:00.000Z'),
+      ).toThrow(/terminée/);
+    });
+
+    it('refuse la pause et la reprise après un abandon', () => {
+      const abandoned = abandonMatch(makeMatch(), transitionAt);
+
+      expect(() =>
+        pauseMatch(abandoned, '2026-12-01T20:16:00.000Z'),
+      ).toThrow(/abandonnée/);
+      expect(() =>
+        resumeMatch(abandoned, '2026-12-01T20:16:00.000Z'),
+      ).toThrow(/abandonnée/);
+    });
+
+    it('permet de terminer une partie en pause sans la reprendre', () => {
+      const paused = pauseMatch(makeMatch(), transitionAt);
+
+      const finished = finishMatch(paused, '2026-12-01T20:16:00.000Z');
+
+      expect(finished.status).toBe('finished');
+      expect(finished.rounds).toBe(paused.rounds);
     });
   });
 

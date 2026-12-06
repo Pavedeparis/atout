@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Game, Match, RoundInput, Standing } from '../../domain/entities';
 import type { GameRepository } from '../../domain/ports/GameRepository';
 import type { MatchRepository } from '../../domain/ports/MatchRepository';
-import { getContainer } from '../../container';
 import {
+  abandonMatch as abandonMatchRule,
   addRound,
-  createMatch,
   eliminateParticipant,
   finishMatch,
+  pauseMatch as pauseMatchRule,
+  resumeMatch as resumeMatchRule,
   updateRound,
 } from '../../domain/rules/matchRules';
 import {
@@ -15,7 +16,8 @@ import {
   computeTotals,
   isMatchOver as isMatchOverRule,
 } from '../../domain/rules/scoringRules';
-import { defaultNewId, defaultNow, getErrorMessage } from './hookDefaults';
+import { useOptionalContainer } from '../useContainer';
+import { defaultNow, getErrorMessage } from './hookDefaults';
 
 export interface UseMatchOptions {
   /**
@@ -26,13 +28,6 @@ export interface UseMatchOptions {
   gameRepository?: GameRepository;
   matchRepository?: MatchRepository;
   now?: () => string;
-  newId?: () => string;
-}
-
-export interface StartMatchParams {
-  gameId: string;
-  playerIds: readonly string[];
-  plannedRounds?: number | null;
 }
 
 export interface UseMatchResult {
@@ -43,28 +38,19 @@ export interface UseMatchResult {
   matchOver: boolean;
   inProgressMatch: Match | null;
   error: string | null;
-  startNewMatch: (params: StartMatchParams) => Match | null;
   submitRound: (input: RoundInput) => boolean;
   editRound: (position: number, input: RoundInput) => boolean;
   eliminatePlayer: (playerId: string) => boolean;
   endMatchManually: () => boolean;
+  pauseMatch: () => boolean;
+  resumeMatch: () => boolean;
+  abandonMatch: () => boolean;
 }
 
 interface MatchState {
   match: Match | null;
   inProgressMatch: Match | null;
   error: string | null;
-}
-
-/**
- * Résout le jeu d'une partie : la copie embarquée dans la partie prime sur le
- * catalogue, afin que les règles restent stables même si le catalogue change.
- */
-function resolveGame(
-  match: Match,
-  gameRepository: GameRepository,
-): Game | null {
-  return match.game_snapshot ?? gameRepository.findById(match.game_id);
 }
 
 function loadState(
@@ -88,7 +74,7 @@ function loadState(
     };
   }
 
-  const game = resolveGame(match, gameRepository);
+  const game = gameRepository.findById(match.game_id);
 
   return {
     match,
@@ -103,16 +89,23 @@ function loadState(
  * les enchaîner, générer les identifiants/dates et persister le résultat.
  */
 export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
+  const container = useOptionalContainer();
   const gameRepository = useMemo(
-    () => options.gameRepository ?? getContainer().gameRepository,
-    [options.gameRepository],
+    () => options.gameRepository ?? container?.gameRepository,
+    [options.gameRepository, container],
   );
   const matchRepository = useMemo(
-    () => options.matchRepository ?? getContainer().matchRepository,
-    [options.matchRepository],
+    () => options.matchRepository ?? container?.matchRepository,
+    [options.matchRepository, container],
   );
+
+  if (!gameRepository || !matchRepository) {
+    throw new Error(
+      'useMatch nécessite les repositories (options ou ContainerProvider).',
+    );
+  }
+
   const now = options.now ?? defaultNow;
-  const newId = options.newId ?? defaultNewId;
 
   const [state, setState] = useState<MatchState>(() =>
     loadState(options.matchId, gameRepository, matchRepository),
@@ -185,35 +178,8 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
   );
 
   const getGameForMatch = useCallback(
-    (match: Match): Game | null => resolveGame(match, gameRepository),
+    (match: Match): Game | null => gameRepository.findById(match.game_id),
     [gameRepository],
-  );
-
-  const startNewMatch = useCallback(
-    (params: StartMatchParams): Match | null => {
-      try {
-        const game = gameRepository.findById(params.gameId);
-
-        if (!game) {
-          setError(`Jeu introuvable : "${params.gameId}".`);
-          return null;
-        }
-
-        const match = createMatch({
-          id: newId(),
-          game,
-          playerIds: params.playerIds,
-          startedAt: now(),
-          plannedRounds: params.plannedRounds ?? null,
-        });
-
-        return commit(match) ? match : null;
-      } catch (error) {
-        setError(getErrorMessage(error));
-        return null;
-      }
-    },
-    [commit, gameRepository, newId, now, setError],
   );
 
   const submitRound = useCallback(
@@ -326,8 +292,79 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
     }
   }, [commit, now, setError]);
 
+  const pauseMatch = useCallback((): boolean => {
+    const current = matchRef.current;
+
+    if (!current) {
+      setError('Aucune partie en cours.');
+      return false;
+    }
+
+    const game = getGameForMatch(current);
+
+    if (!game) {
+      setError(`Jeu introuvable : "${current.game_id}".`);
+      return false;
+    }
+
+    // Une partie déjà arrivée à sa condition de fin ne doit pas être figée
+    // artificiellement en pause : elle relève de la clôture.
+    if (current.status === 'in_progress' && isMatchOverRule(game, current)) {
+      setError('La partie est déjà terminée.');
+      return false;
+    }
+
+    try {
+      return commit(pauseMatchRule(current, now()));
+    } catch (error) {
+      setError(getErrorMessage(error));
+      return false;
+    }
+  }, [commit, getGameForMatch, now, setError]);
+
+  const resumeMatch = useCallback((): boolean => {
+    const current = matchRef.current;
+
+    if (!current) {
+      setError('Aucune partie en cours.');
+      return false;
+    }
+
+    const game = getGameForMatch(current);
+
+    if (!game) {
+      setError(`Jeu introuvable : "${current.game_id}".`);
+      return false;
+    }
+
+    try {
+      const next = finalize(resumeMatchRule(current, now()), game);
+      return commit(next);
+    } catch (error) {
+      setError(getErrorMessage(error));
+      return false;
+    }
+  }, [commit, finalize, getGameForMatch, now, setError]);
+
+  const abandonMatch = useCallback((): boolean => {
+    const current = matchRef.current;
+
+    if (!current) {
+      setError('Aucune partie en cours.');
+      return false;
+    }
+
+    try {
+      return commit(abandonMatchRule(current, now()));
+    } catch (error) {
+      setError(getErrorMessage(error));
+      return false;
+    }
+  }, [commit, now, setError]);
+
   const game = useMemo(
-    () => (state.match ? resolveGame(state.match, gameRepository) : null),
+    () =>
+      state.match ? gameRepository.findById(state.match.game_id) : null,
     [state.match, gameRepository],
   );
   const totals = useMemo(
@@ -352,10 +389,12 @@ export function useMatch(options: UseMatchOptions = {}): UseMatchResult {
     matchOver,
     inProgressMatch: state.inProgressMatch,
     error: state.error,
-    startNewMatch,
     submitRound,
     editRound,
     eliminatePlayer,
     endMatchManually,
+    pauseMatch,
+    resumeMatch,
+    abandonMatch,
   };
 }

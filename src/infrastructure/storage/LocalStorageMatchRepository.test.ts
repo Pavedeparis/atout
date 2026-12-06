@@ -98,6 +98,41 @@ describe('LocalStorageMatchRepository', () => {
     ]);
   });
 
+  it('findAllResumable inclut les parties en pause et exclut les parties closes', () => {
+    const repo = new LocalStorageMatchRepository(createMemoryStorage());
+
+    repo.save(makeMatch({ id: 'old', updated_at: '2026-01-01T09:00:00.000Z' }));
+    repo.save(
+      makeMatch({
+        id: 'paused',
+        status: 'paused',
+        updated_at: '2026-01-01T12:00:00.000Z',
+      }),
+    );
+    repo.save(makeMatch({ id: 'active', updated_at: '2026-01-01T11:00:00.000Z' }));
+    repo.save(
+      makeMatch({
+        id: 'finished',
+        status: 'finished',
+        updated_at: '2026-01-01T13:00:00.000Z',
+      }),
+    );
+    repo.save(
+      makeMatch({
+        id: 'abandoned',
+        status: 'abandoned',
+        updated_at: '2026-01-01T14:00:00.000Z',
+      }),
+    );
+
+    expect(repo.findAllResumable().map((match) => match.id)).toEqual([
+      'paused',
+      'active',
+      'old',
+    ]);
+    expect(repo.findById('paused')?.status).toBe('paused');
+  });
+
   it('ignore les entrées corrompues sans perdre les autres', () => {
     const store = createMemoryStorage();
     store.setItem(

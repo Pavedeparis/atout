@@ -9,7 +9,6 @@ import {
 
 const createSampleGame = (overrides: Partial<Game> = {}): Game => ({
   id: 'sample-game',
-  source: 'builtin',
   name: 'Jeu Test',
   players_min: 3,
   players_max: 6,

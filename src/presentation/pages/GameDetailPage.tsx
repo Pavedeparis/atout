@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useGames } from '../hooks/useGames';
+import { BackButton } from '../components/BackButton';
+import { Button } from '../components/Button';
 import { GameRulesContent } from '../components/GameRulesContent';
 import {
   formatEndCondition,
@@ -13,14 +15,6 @@ export interface GameDetailPageProps {
   gameId: string;
   onBack: () => void;
   onSetupMatch: () => void;
-}
-
-function BackButton({ onBack }: { onBack: () => void }) {
-  return (
-    <button type="button" className="link-button" onClick={onBack}>
-      <span aria-hidden="true">←</span> Retour à la bibliothèque
-    </button>
-  );
 }
 
 /**
@@ -39,7 +33,7 @@ export function GameDetailPage({
   if (!game) {
     return (
       <main className="page detail-page">
-        <BackButton onBack={onBack} />
+        <BackButton onClick={onBack} />
         <h1>Jeu introuvable</h1>
         <p>
           Ce jeu n’existe pas ou n’est plus disponible dans la bibliothèque.
@@ -50,7 +44,7 @@ export function GameDetailPage({
 
   return (
     <main className="page detail-page">
-      <BackButton onBack={onBack} />
+      <BackButton onClick={onBack} />
 
       <header className="detail-page__header">
         <h1>{game.name}</h1>
@@ -80,13 +74,7 @@ export function GameDetailPage({
         </dl>
 
         <div className="detail-page__actions">
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={onSetupMatch}
-          >
-            Préparer la partie
-          </button>
+          <Button onClick={onSetupMatch}>Préparer la partie</Button>
         </div>
       </header>
 

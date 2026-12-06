@@ -1,12 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { MatchStatus, Player } from '../../domain/entities';
 import { useMatch } from '../hooks/useMatch';
 import { usePlayers } from '../hooks/usePlayers';
+import { BackButton } from '../components/BackButton';
+import { Button } from '../components/Button';
 import { ScoreTable } from '../components/ScoreTable';
 import { RoundInput } from '../components/RoundInput';
 import { RulesModal } from '../components/RulesModal';
 import { formatMatchError } from '../errorMessages';
-import { formatRounds } from '../gameLabels';
+import { formatRounds, MATCH_STATUS_LABELS } from '../gameLabels';
 
 export interface MatchPageProps {
   matchId: string;
@@ -14,12 +24,43 @@ export interface MatchPageProps {
   onFinish: (matchId: string) => void;
 }
 
-const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
-  in_progress: 'Partie en cours',
-  paused: 'Partie en pause',
-  finished: 'Partie terminée',
-  abandoned: 'Partie abandonnée',
-};
+interface AbandonConfirmationProps {
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/**
+ * Confirmation inline, sans modale, pour ne pas masquer le contexte de jeu.
+ * Le bouton destructeur reçoit le focus à l'ouverture.
+ */
+function AbandonConfirmation({
+  onConfirm,
+  onCancel,
+}: AbandonConfirmationProps) {
+  const titleId = useId();
+
+  return (
+    <div
+      className="match-confirmation"
+      role="alertdialog"
+      aria-labelledby={titleId}
+    >
+      <h3 id={titleId}>Abandonner cette partie ?</h3>
+      <p>
+        Les scores restent consultables, mais la partie ne pourra plus être
+        reprise ni modifiée.
+      </p>
+      <div className="match-confirmation__actions">
+        <Button className="button--danger" onClick={onConfirm} autoFocus>
+          Oui, abandonner
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Annuler
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Écran de partie : scores, saisie des manches, règles et éliminations.
@@ -36,9 +77,17 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
     editRound,
     eliminatePlayer,
     endMatchManually,
+    pauseMatch,
+    resumeMatch,
+    abandonMatch,
   } = useMatch({ matchId });
   const { players } = usePlayers();
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [abandonConfirmOpen, setAbandonConfirmOpen] = useState(false);
+  // Une partie ouverte depuis la bannière est déjà une demande de reprise :
+  // on la réactive avant le premier rendu visible. La pause effectuée depuis
+  // cet écran, elle, laisse le panneau d'actions affiché.
+  const resumeOnOpen = useRef(match?.status === 'paused');
 
   const onFinishRef = useRef(onFinish);
   useEffect(() => {
@@ -55,8 +104,13 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
     previousStatus.current = match.status;
 
     // Ne rediriger que sur une vraie transition : une partie déjà terminée
-    // au montage reste consultable sur place.
-    if (previous === 'in_progress' && match.status === 'finished') {
+    // au montage reste consultable sur place. Une reprise de partie en pause
+    // peut aussi déclencher la fin si sa condition était déjà remplie.
+    if (
+      previous !== null &&
+      previous !== 'finished' &&
+      match.status === 'finished'
+    ) {
       onFinishRef.current(match.id);
     }
   }, [match]);
@@ -88,12 +142,28 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
 
   const closeRules = useCallback(() => setRulesOpen(false), []);
 
+  const confirmAbandon = useCallback(() => {
+    if (abandonMatch()) {
+      setAbandonConfirmOpen(false);
+    }
+  }, [abandonMatch]);
+
+  useLayoutEffect(() => {
+    if (!resumeOnOpen.current) {
+      return;
+    }
+
+    resumeOnOpen.current = false;
+
+    if (match?.status === 'paused') {
+      resumeMatch();
+    }
+  }, [match, resumeMatch]);
+
   if (!match || !game) {
     return (
       <main className="page match-page">
-        <button type="button" className="link-button" onClick={onBack}>
-          <span aria-hidden="true">←</span> Retour à la bibliothèque
-        </button>
+        <BackButton onClick={onBack} />
         <h1>Partie introuvable</h1>
         <p>{error ?? 'Cette partie n’existe pas ou n’est plus disponible.'}</p>
       </main>
@@ -108,7 +178,13 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
     game.ranking_mode === 'elimination' ||
     game.end_condition === 'last_active_player';
   const activeCount = activePlayerIds.length;
-  const canEliminate = isInProgress && activeCount > 1;
+  const canEliminate = activeCount > 1;
+  const abandonConfirmation = abandonConfirmOpen ? (
+    <AbandonConfirmation
+      onConfirm={confirmAbandon}
+      onCancel={() => setAbandonConfirmOpen(false)}
+    />
+  ) : null;
 
   const roundsLabel =
     match.planned_rounds !== null
@@ -117,20 +193,14 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
 
   return (
     <main className="page match-page">
-      <button type="button" className="link-button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Retour à la bibliothèque
-      </button>
+      <BackButton onClick={onBack} />
 
       <header className="match-page__header">
         <div className="match-page__title-row">
           <h1>{game.name}</h1>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setRulesOpen(true)}
-          >
+          <Button variant="secondary" onClick={() => setRulesOpen(true)}>
             Règles
-          </button>
+          </Button>
         </div>
         <p className="match-page__status">{MATCH_STATUS_LABELS[match.status]}</p>
         <p className="match-page__intro">
@@ -154,7 +224,7 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
         onEditRound={editRound}
       />
 
-      {isInProgress ? (
+      {isInProgress && (
         <>
           <RoundInput
             key={match.id}
@@ -189,16 +259,15 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
                     <li key={participant.player_id} className="match-player">
                       <span className="match-player__name">{name}</span>
                       {isActive ? (
-                        <button
-                          type="button"
-                          className="button button--secondary"
+                        <Button
+                          variant="secondary"
                           disabled={!canEliminate}
                           onClick={() =>
                             eliminatePlayer(participant.player_id)
                           }
                         >
                           Éliminer
-                        </button>
+                        </Button>
                       ) : (
                         <span className="badge badge--eliminated">
                           Éliminé
@@ -215,33 +284,82 @@ export function MatchPage({ matchId, onBack, onFinish }: MatchPageProps) {
             className="match-actions"
             aria-labelledby="match-actions-title"
           >
-            <h2 id="match-actions-title">Fin de partie</h2>
+            <h2 id="match-actions-title">Gérer la partie</h2>
             <p className="match-page__intro">
               La fin est automatique lorsque la condition du jeu est remplie.
-              Vous pouvez aussi clôturer la partie à tout moment.
+              Vous pouvez aussi mettre la partie en pause, la clôturer ou
+              l’abandonner.
             </p>
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={endMatchManually}
-            >
-              Terminer la partie
-            </button>
+            <div className="match-actions__buttons">
+              <Button variant="secondary" onClick={pauseMatch}>
+                Mettre en pause
+              </Button>
+              <Button variant="secondary" onClick={endMatchManually}>
+                Terminer la partie
+              </Button>
+              <Button
+                variant="secondary"
+                className="button--danger"
+                onClick={() => setAbandonConfirmOpen(true)}
+                disabled={abandonConfirmOpen}
+              >
+                Abandonner la partie
+              </Button>
+            </div>
+            {abandonConfirmation}
           </section>
         </>
-      ) : (
-        <section className="match-finished" aria-labelledby="match-finished-title">
+      )}
+
+      {match.status === 'paused' && (
+        <section className="match-paused" aria-labelledby="match-paused-title">
+          <h2 id="match-paused-title">Partie en pause</h2>
+          <p className="match-page__intro">
+            La saisie des manches est suspendue. Reprenez la partie pour
+            continuer, ou abandonnez-la si vous ne souhaitez pas la terminer.
+          </p>
+          <div className="match-actions__buttons">
+            <Button onClick={resumeMatch}>Reprendre la partie</Button>
+            <Button variant="secondary" onClick={onBack}>
+              Retour à la bibliothèque
+            </Button>
+            <Button
+              variant="secondary"
+              className="button--danger"
+              onClick={() => setAbandonConfirmOpen(true)}
+              disabled={abandonConfirmOpen}
+            >
+              Abandonner la partie
+            </Button>
+          </div>
+          {abandonConfirmation}
+        </section>
+      )}
+
+      {match.status === 'abandoned' && (
+        <section
+          className="match-abandoned"
+          aria-labelledby="match-abandoned-title"
+        >
+          <h2 id="match-abandoned-title">Partie abandonnée</h2>
+          <p className="match-page__intro">
+            Cette partie a été clôturée avant sa fin. Les scores restent
+            consultables, mais la partie ne peut plus être reprise ni modifiée.
+          </p>
+          <Button onClick={onBack}>Retour à la bibliothèque</Button>
+        </section>
+      )}
+
+      {match.status === 'finished' && (
+        <section
+          className="match-finished"
+          aria-labelledby="match-finished-title"
+        >
           <h2 id="match-finished-title">Partie terminée</h2>
           <p className="match-page__intro">
             Le classement final est disponible.
           </p>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => onFinish(match.id)}
-          >
-            Voir le résultat
-          </button>
+          <Button onClick={() => onFinish(match.id)}>Voir le résultat</Button>
         </section>
       )}
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { Game } from '../../domain/entities';
 import type { GameRepository } from '../../domain/ports/GameRepository';
 import { filterGames } from '../../domain/rules/gameRules';
-import { getContainer } from '../../container';
+import { useOptionalContainer } from '../useContainer';
 
 export interface UseGamesOptions {
   gameRepository?: GameRepository;
@@ -23,10 +23,17 @@ export interface UseGamesResult {
  * Le filtrage est délégué à `filterGames` : aucune règle n'est dupliquée ici.
  */
 export function useGames(options: UseGamesOptions = {}): UseGamesResult {
+  const container = useOptionalContainer();
   const gameRepository = useMemo(
-    () => options.gameRepository ?? getContainer().gameRepository,
-    [options.gameRepository],
+    () => options.gameRepository ?? container?.gameRepository,
+    [options.gameRepository, container],
   );
+
+  if (!gameRepository) {
+    throw new Error(
+      'useGames nécessite un GameRepository (option ou ContainerProvider).',
+    );
+  }
 
   const [games] = useState<Game[]>(() => gameRepository.findAll());
   const [searchQuery, setSearchQuery] = useState('');

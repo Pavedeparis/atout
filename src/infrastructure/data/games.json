@@ -1,7 +1,6 @@
 [
   {
     "id": "papayoo",
-    "source": "builtin",
     "name": "Papayoo",
     "players_min": 3,
     "players_max": 8,
@@ -39,7 +38,6 @@
   },
   {
     "id": "president",
-    "source": "builtin",
     "name": "Président",
     "players_min": 3,
     "players_max": 6,
@@ -69,7 +67,6 @@
   },
   {
     "id": "scopa",
-    "source": "builtin",
     "name": "Scopa",
     "players_min": 2,
     "players_max": 4,
@@ -123,7 +120,6 @@
   },
   {
     "id": "bataille-corse",
-    "source": "builtin",
     "name": "Bataille corse",
     "players_min": 2,
     "players_max": 8,

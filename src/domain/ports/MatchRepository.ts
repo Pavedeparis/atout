@@ -14,5 +14,10 @@ export interface MatchRepository {
    */
   findAllInProgress(): Match[];
   findInProgress(): Match | null;
+  /**
+   * Parties reprenables (en cours ou en pause), de la plus récente à la plus
+   * ancienne. Le départage des dates identiques se fait par identifiant croissant.
+   */
+  findAllResumable(): Match[];
   findAll(): Match[];
 }

@@ -1,5 +1,7 @@
 import { useMatch } from '../hooks/useMatch';
 import { usePlayers } from '../hooks/usePlayers';
+import { BackButton } from '../components/BackButton';
+import { Button } from '../components/Button';
 import { RankingPodium } from '../components/RankingPodium';
 
 export interface ResultPageProps {
@@ -19,9 +21,7 @@ export function ResultPage({ matchId, onHome, onReplay }: ResultPageProps) {
   if (!match || !game) {
     return (
       <main className="page result-page">
-        <button type="button" className="link-button" onClick={onHome}>
-          <span aria-hidden="true">←</span> Retour à la bibliothèque
-        </button>
+        <BackButton onClick={onHome} />
         <h1>Résultat introuvable</h1>
         <p>{error ?? 'Cette partie n’existe pas ou n’est plus disponible.'}</p>
       </main>
@@ -46,9 +46,7 @@ export function ResultPage({ matchId, onHome, onReplay }: ResultPageProps) {
 
   return (
     <main className="page result-page">
-      <button type="button" className="link-button" onClick={onHome}>
-        <span aria-hidden="true">←</span> Retour à la bibliothèque
-      </button>
+      <BackButton onClick={onHome} />
 
       <header className="result-page__header">
         <h1>Résultat — {game.name}</h1>
@@ -62,16 +60,10 @@ export function ResultPage({ matchId, onHome, onReplay }: ResultPageProps) {
       </section>
 
       <div className="result-page__actions">
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => onReplay(game.id)}
-        >
-          Rejouer
-        </button>
-        <button type="button" className="button button--secondary" onClick={onHome}>
+        <Button onClick={() => onReplay(game.id)}>Rejouer</Button>
+        <Button variant="secondary" onClick={onHome}>
           Retour à la bibliothèque
-        </button>
+        </Button>
       </div>
     </main>
   );

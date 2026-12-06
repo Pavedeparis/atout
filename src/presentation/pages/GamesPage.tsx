@@ -1,5 +1,5 @@
 import { useGames } from '../hooks/useGames';
-import { useInProgressMatches } from '../hooks/useInProgressMatches';
+import { useResumableMatches } from '../hooks/useResumableMatches';
 import { GameCard } from '../components/GameCard';
 import { ResumeMatchBanner } from '../components/ResumeMatchBanner';
 import { formatGameCount } from '../gameLabels';
@@ -25,8 +25,8 @@ export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
     setPlayerCount,
     filteredGames,
   } = useGames();
-  const inProgressMatches = useInProgressMatches();
-  const recentMatches = inProgressMatches.slice(0, RECENT_MATCH_LIMIT);
+  const resumableMatches = useResumableMatches();
+  const recentMatches = resumableMatches.slice(0, RECENT_MATCH_LIMIT);
 
   const maxPlayers = games.reduce(
     (maximum, game) => Math.max(maximum, game.players_max),

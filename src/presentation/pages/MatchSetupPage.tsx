@@ -2,11 +2,13 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Match, Player } from '../../domain/entities';
 import { canStartMatch, getExpectedRoundsCount } from '../../domain/rules/gameRules';
-import { findInProgressDuplicate } from '../../domain/rules/matchRules';
+import { findResumableDuplicate } from '../../domain/rules/matchRules';
 import { useGames } from '../hooks/useGames';
 import { usePlayers } from '../hooks/usePlayers';
 import { useStartMatch } from '../hooks/useStartMatch';
-import { useInProgressMatches } from '../hooks/useInProgressMatches';
+import { useResumableMatches } from '../hooks/useResumableMatches';
+import { BackButton } from '../components/BackButton';
+import { Button } from '../components/Button';
 import { PlayerSelector } from '../components/PlayerSelector';
 import { formatMatchError } from '../errorMessages';
 import { formatRounds } from '../gameLabels';
@@ -27,7 +29,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   const { getGameById } = useGames();
   const { players, addPlayer, error: playerError } = usePlayers();
   const { startNewMatch, error } = useStartMatch();
-  const inProgressMatches = useInProgressMatches();
+  const resumableMatches = useResumableMatches();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [roundsText, setRoundsText] = useState('');
@@ -41,9 +43,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   if (game === null) {
     return (
       <main className="page setup-page">
-        <button type="button" className="link-button" onClick={onBack}>
-          <span aria-hidden="true">←</span> Retour
-        </button>
+        <BackButton onClick={onBack} label="Retour" />
         <h1>Jeu introuvable</h1>
         <p>
           Ce jeu n’existe pas ou n’est plus disponible dans la bibliothèque.
@@ -112,6 +112,8 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
         players.find((player) => player.id === playerId)?.name ?? playerId,
     )
     .join(', ');
+  const duplicateStateLabel =
+    duplicateMatch?.status === 'paused' ? 'en pause' : 'en cours';
 
   function handleToggle(playerId: string) {
     setDuplicateMatch(null);
@@ -155,8 +157,8 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
     event.preventDefault();
     if (!canSubmit) return;
 
-    const duplicate = findInProgressDuplicate(
-      inProgressMatches.map((entry) => entry.match),
+    const duplicate = findResumableDuplicate(
+      resumableMatches.map((entry) => entry.match),
       gameId,
       selectedIds,
     );
@@ -182,9 +184,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
 
   return (
     <main className="page setup-page">
-      <button type="button" className="link-button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Retour à la fiche
-      </button>
+      <BackButton onClick={onBack} label="Retour à la fiche" />
 
       <header className="setup-page__header">
         <h1>Nouvelle partie : {game.name}</h1>
@@ -255,14 +255,13 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
             </p>
           )}
 
-          <button
+          <Button
             type="submit"
-            className="button button--primary"
             disabled={!canSubmit}
             aria-describedby={message !== null ? reasonId : undefined}
           >
             Lancer la partie
-          </button>
+          </Button>
         </form>
 
         {duplicateMatch && (
@@ -272,10 +271,10 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
             role="alert"
           >
             <h2 id="setup-duplicate-title">
-              Une partie identique est déjà en cours
+              Une partie identique est déjà {duplicateStateLabel}
             </h2>
             <p className="setup-duplicate__message">
-              {game.name} est déjà en cours avec {selectedNames}
+              {game.name} est déjà {duplicateStateLabel} avec {selectedNames}
               {duplicateMatch.rounds.length > 0
                 ? ` (${formatRounds(duplicateMatch.rounds.length)} jouée${
                     duplicateMatch.rounds.length > 1 ? 's' : ''
@@ -284,27 +283,15 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
               . Reprendre cette partie ou en démarrer une nouvelle ?
             </p>
             <div className="setup-duplicate__actions">
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={handleResumeDuplicate}
-              >
+              <Button onClick={handleResumeDuplicate}>
                 Reprendre la partie
-              </button>
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={handleStartAnyway}
-              >
+              </Button>
+              <Button variant="secondary" onClick={handleStartAnyway}>
                 Démarrer quand même
-              </button>
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => setDuplicateMatch(null)}
-              >
+              </Button>
+              <Button variant="link" onClick={() => setDuplicateMatch(null)}>
                 Annuler
-              </button>
+              </Button>
             </div>
           </section>
         )}

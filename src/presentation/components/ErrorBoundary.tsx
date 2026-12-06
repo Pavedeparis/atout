@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
+import { Button } from './Button';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -56,13 +57,7 @@ export class ErrorBoundary extends Component<
           l’application ; si le problème persiste, vérifiez le fichier
           <code> games.json</code>.
         </p>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={this.handleReload}
-        >
-          Recharger l’application
-        </button>
+        <Button onClick={this.handleReload}>Recharger l’application</Button>
       </main>
     );
   }

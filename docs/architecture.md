@@ -33,6 +33,7 @@ Les filtres s'appliquent à l'onglet sélectionné.
 * * **2.4.4 Onglet Dés** (onglet) : liste des jeux de dés
 * * **2.4.5 Onglet Société** (onglet) : liste des jeux de société 
 
+
 * **2.5 Page d'un jeu** (écran) : 
 * * **2.5.1 Bouton retour** (action) : retour à la page précédente 
 * * **2.5.1 Onglet Règles** (onglet) : Règles descriptives de base du jeu

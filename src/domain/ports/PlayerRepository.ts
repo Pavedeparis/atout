@@ -7,6 +7,5 @@ import type { Player } from '../entities';
 export interface PlayerRepository {
   findAll(): Player[];
   findById(id: string): Player | null;
-  /** Sauvegarde le joueur. Renvoie `false` si l'écriture a échoué. */
   save(player: Player): boolean;
 }

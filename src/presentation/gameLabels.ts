@@ -4,6 +4,7 @@ import type {
   CriterionTiePolicy,
   EndCondition,
   Game,
+  MatchStatus,
   RankingMode,
   RoundLimit,
   ScoringKind,
@@ -37,6 +38,13 @@ export const END_CONDITION_LABELS: Record<EndCondition, string> = {
   target_score: 'Score cible',
   last_active_player: 'Dernier joueur actif',
   manual: 'Fin manuelle',
+};
+
+export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
+  in_progress: 'Partie en cours',
+  paused: 'Partie en pause',
+  finished: 'Partie terminée',
+  abandoned: 'Partie abandonnée',
 };
 
 export const ATTRIBUTION_LABELS: Record<CriterionAttribution, string> = {

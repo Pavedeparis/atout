@@ -2,8 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import type { Game, Match } from '../../domain/entities';
 import type { GameRepository } from '../../domain/ports/GameRepository';
 import type { MatchRepository } from '../../domain/ports/MatchRepository';
-import { getContainer } from '../../container';
 import { createMatch } from '../../domain/rules/matchRules';
+import { useOptionalContainer } from '../useContainer';
 import { defaultNewId, defaultNow, getErrorMessage } from './hookDefaults';
 
 export interface StartMatchParams {
@@ -32,14 +32,22 @@ export interface UseStartMatchResult {
 export function useStartMatch(
   options: UseStartMatchOptions = {},
 ): UseStartMatchResult {
+  const container = useOptionalContainer();
   const gameRepository = useMemo(
-    () => options.gameRepository ?? getContainer().gameRepository,
-    [options.gameRepository],
+    () => options.gameRepository ?? container?.gameRepository,
+    [options.gameRepository, container],
   );
   const matchRepository = useMemo(
-    () => options.matchRepository ?? getContainer().matchRepository,
-    [options.matchRepository],
+    () => options.matchRepository ?? container?.matchRepository,
+    [options.matchRepository, container],
   );
+
+  if (!gameRepository || !matchRepository) {
+    throw new Error(
+      'useStartMatch nécessite les repositories (options ou ContainerProvider).',
+    );
+  }
+
   const now = options.now ?? defaultNow;
   const newId = options.newId ?? defaultNewId;
   const [error, setError] = useState<string | null>(null);
