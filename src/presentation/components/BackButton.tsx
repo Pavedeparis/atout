@@ -1,4 +1,4 @@
-import { Button } from './Button';
+import { Icon } from './Icon';
 
 export interface BackButtonProps {
   onClick: () => void;
@@ -15,8 +15,9 @@ export function BackButton({
   label = 'Retour à la bibliothèque',
 }: BackButtonProps) {
   return (
-    <Button variant="link" onClick={onClick}>
-      <span aria-hidden="true">←</span> {label}
-    </Button>
+    <button className="back" type="button" onClick={onClick}>
+      <Icon name="arrow-left" size={19} />
+      {label}
+    </button>
   );
 }

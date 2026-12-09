@@ -1,22 +1,40 @@
+import { useState } from 'react';
 import { useGames } from '../hooks/useGames';
-import { useResumableMatches } from '../hooks/useResumableMatches';
-import { GameCard } from '../components/GameCard';
-import { ResumeMatchBanner } from '../components/ResumeMatchBanner';
+import { useSwipe } from '../hooks/useSwipe';
 import { formatGameCount } from '../gameLabels';
-
-const RECENT_MATCH_LIMIT = 3;
+import { BottomSheet } from '../components/BottomSheet';
+import { Button } from '../components/Button';
+import { EmptyState } from '../components/EmptyState';
+import { GameCard } from '../components/GameCard';
+import { Icon } from '../components/Icon';
+import { PageIntro } from '../components/PageIntro';
+import { PlaceholderPanel } from '../components/PlaceholderPanel';
+import { SegmentedTabs } from '../components/SegmentedTabs';
 
 export interface GamesPageProps {
   onOpenGame: (gameId: string) => void;
-  onResumeMatch: (matchId: string) => void;
+  initialQuery?: string;
+  /** Remonte la saisie pour que la requête survive à la navigation. */
+  onQueryChange?: (query: string) => void;
 }
 
+type GamesTab = 'all' | 'favorites' | 'cards' | 'dice' | 'board';
+
+const TABS: { id: GamesTab; label: string }[] = [
+  { id: 'all', label: 'Général' },
+  { id: 'favorites', label: 'Favoris' },
+];
+
 /**
- * Bibliothèque de jeux : recherche textuelle, filtre par nombre de joueurs,
- * reprise des parties récentes et ouverture d'une fiche. Le filtrage est
- * entièrement délégué au hook.
+ * Bibliothèque de jeux : recherche, filtres et ouverture d'une fiche.
+ * Les onglets de catégorie et les filtres avancés restent des emplacements
+ * réservés car le domaine ne porte pas encore ces informations.
  */
-export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
+export function GamesPage({
+  onOpenGame,
+  initialQuery = '',
+  onQueryChange,
+}: GamesPageProps) {
   const {
     games,
     searchQuery,
@@ -24,9 +42,25 @@ export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
     playerCount,
     setPlayerCount,
     filteredGames,
-  } = useGames();
-  const resumableMatches = useResumableMatches();
-  const recentMatches = resumableMatches.slice(0, RECENT_MATCH_LIMIT);
+  } = useGames({ initialSearchQuery: initialQuery });
+  const [tab, setTab] = useState<GamesTab>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const tabIndex = TABS.findIndex((item) => item.id === tab);
+  const tabSwipe = useSwipe({
+    onSwipeLeft: () => {
+      const next = TABS[tabIndex + 1];
+      if (next) {
+        setTab(next.id);
+      }
+    },
+    onSwipeRight: () => {
+      const previous = TABS[tabIndex - 1];
+      if (previous) {
+        setTab(previous.id);
+      }
+    },
+  });
 
   const maxPlayers = games.reduce(
     (maximum, game) => Math.max(maximum, game.players_max),
@@ -44,34 +78,46 @@ export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
         : 'Aucun jeu n’est disponible.'
       : formatGameCount(filteredGames.length);
 
+  function resetFilters() {
+    setSearchQuery('');
+    setPlayerCount(null);
+    onQueryChange?.('');
+  }
+
   return (
-    <main className="page library-page">
-      <header className="library-page__header">
-        <h1>Bibliothèque de jeux</h1>
-        <p className="library-page__intro">
-          Choisissez un jeu pour consulter ses règles.
-        </p>
+    <main className="screen library-screen">
+      <div className="screen__header">
+        <PageIntro
+          label={formatGameCount(games.length)}
+          title="Bibliothèque"
+          subtitle="Trouvez le jeu parfait pour chaque table."
+        />
 
-        <div className="library-filters">
-          <div className="field field--search">
-            <label htmlFor="game-search">Rechercher un jeu</label>
-            <input
-              id="game-search"
-              type="search"
-              value={searchQuery}
-              placeholder="Papayoo, Président, Scopa…"
-              autoComplete="off"
-              aria-controls="game-list"
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-          </div>
+        <div className="search-box">
+          <Icon name="search" size={19} />
+          <label className="visually-hidden" htmlFor="library-search">
+            Rechercher un jeu
+          </label>
+          <input
+            id="library-search"
+            type="search"
+            value={searchQuery}
+            placeholder="Rechercher un jeu…"
+            autoComplete="off"
+            aria-controls="game-results"
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              onQueryChange?.(event.target.value);
+            }}
+          />
+        </div>
 
-          <div className="field field--players">
-            <label htmlFor="player-count">Nombre de joueurs</label>
+        <div className="filters">
+          <label>
+            Joueurs
             <select
-              id="player-count"
               value={playerCount ?? ''}
-              aria-controls="game-list"
+              aria-controls="game-results"
               onChange={(event) => {
                 const value = event.target.value;
                 setPlayerCount(value === '' ? null : Number(value));
@@ -84,26 +130,94 @@ export function GamesPage({ onOpenGame, onResumeMatch }: GamesPageProps) {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
+          <button
+            type="button"
+            className="filter-tile"
+            aria-haspopup="dialog"
+            onClick={() => setFiltersOpen(true)}
+          >
+            <Icon name="settings" size={16} />
+            Filtres
+          </button>
+          <button
+            type="button"
+            className="filter-reset"
+            disabled={!hasActiveFilter}
+            onClick={resetFilters}
+          >
+            <Icon name="undo" size={16} />
+            Réinitialiser
+          </button>
         </div>
 
-        <p className="library-page__count" role="status">
-          {statusMessage}
-        </p>
-      </header>
+        <SegmentedTabs
+          items={TABS}
+          value={tab}
+          onChange={setTab}
+          ariaLabel="Catégories de jeux"
+          variant="group"
+          className="library-tabs"
+          onPointerDown={tabSwipe.onPointerDown}
+          onClickCapture={tabSwipe.onClickCapture}
+        />
+      </div>
 
-      <ResumeMatchBanner
-        matches={recentMatches}
-        onResume={onResumeMatch}
-      />
+      <div className="screen__body" id="game-results">
+        {tab !== 'all' ? (
+          <PlaceholderPanel
+            suit={tab === 'favorites' ? '♥' : tab === 'dice' ? '♠' : '♣'}
+            title="Filtre en préparation"
+            text="Le catalogue ne porte pas encore la catégorie ni les favoris. Cet onglet est réservé à la prochaine version du registre."
+          />
+        ) : (
+          <>
+            <p className="results-label" role="status" aria-live="polite">
+              <strong>{statusMessage}</strong>
+            </p>
 
-      <ul id="game-list" className="game-grid">
-        {filteredGames.map((game) => (
-          <li key={game.id}>
-            <GameCard game={game} onSelect={onOpenGame} />
-          </li>
-        ))}
-      </ul>
+            {filteredGames.length > 0 ? (
+              <ul className="game-collection">
+                {filteredGames.map((game) => (
+                  <li key={game.id}>
+                    <GameCard game={game} onSelect={onOpenGame} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                suit="♣"
+                title="Aucun jeu sur la table"
+                text={
+                  hasActiveFilter
+                    ? 'Élargissez la recherche ou le nombre de joueurs.'
+                    : 'Le registre est vide pour le moment.'
+                }
+              />
+            )}
+          </>
+        )}
+      </div>
+
+      {filtersOpen && (
+        <BottomSheet
+          eyebrow="Filtres spécifiques"
+          title="Affiner la sélection"
+          onClose={() => setFiltersOpen(false)}
+        >
+          <p className="sheet-copy">
+            Les filtres avancés (durée, matériel, mécaniques) ne sont pas encore
+            portés par le catalogue. Le filtre par nombre de joueurs est déjà
+            actif sur cette page.
+          </p>
+          <div className="sheet-symbol" aria-hidden="true">
+            ♦
+          </div>
+          <Button variant="secondary" onClick={() => setFiltersOpen(false)}>
+            Fermer
+          </Button>
+        </BottomSheet>
+      )}
     </main>
   );
 }

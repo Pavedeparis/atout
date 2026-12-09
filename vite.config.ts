@@ -7,6 +7,10 @@ import { defineConfig } from 'vitest/config'
 // plugin, alias et environnement de test restent ainsi synchronisés.
 export default defineConfig({
   plugins: [react()],
+  server: {
+    host: true,
+    port: 5173,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

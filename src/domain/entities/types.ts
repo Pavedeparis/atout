@@ -129,3 +129,12 @@ export interface Player {
   id: string;
   name: string;
 }
+
+export const CARD_SUITS = ['♠', '♥', '♦', '♣'] as const;
+export type CardSuit = (typeof CARD_SUITS)[number];
+export const DEFAULT_CARD_SUIT: CardSuit = '♠';
+
+export interface Profile {
+  pseudo: string;
+  suit: CardSuit;
+}

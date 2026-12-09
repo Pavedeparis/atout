@@ -3,20 +3,25 @@ import type { FormEvent } from 'react';
 import type { Match, Player } from '../../domain/entities';
 import { canStartMatch, getExpectedRoundsCount } from '../../domain/rules/gameRules';
 import { findResumableDuplicate } from '../../domain/rules/matchRules';
+import { selectReplayPlayerIds } from '../matchHistorySelectors';
 import { useGames } from '../hooks/useGames';
 import { usePlayers } from '../hooks/usePlayers';
 import { useStartMatch } from '../hooks/useStartMatch';
 import { useResumableMatches } from '../hooks/useResumableMatches';
-import { BackButton } from '../components/BackButton';
 import { Button } from '../components/Button';
+import { Icon } from '../components/Icon';
+import { GameSuitBadge } from '../components/GameSuitBadge';
+import { PageIntro } from '../components/PageIntro';
 import { PlayerSelector } from '../components/PlayerSelector';
 import { formatMatchError } from '../errorMessages';
-import { formatRounds } from '../gameLabels';
+import { formatPlayerRange, formatRounds } from '../gameLabels';
 
 export interface MatchSetupPageProps {
   gameId: string;
   onBack: () => void;
   onMatchStarted: (matchId: string) => void;
+  /** Partie terminée dont on reprend la table : même jeu, mêmes joueurs. */
+  replayMatch?: Match;
 }
 
 /**
@@ -25,27 +30,57 @@ export interface MatchSetupPageProps {
  * nombre de manches. Assemblage uniquement : les règles viennent du domaine
  * (`canStartMatch`, `getExpectedRoundsCount`) et la création de `useMatch`.
  */
-export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPageProps) {
+export function MatchSetupPage({
+  gameId,
+  onBack,
+  onMatchStarted,
+  replayMatch,
+}: MatchSetupPageProps) {
   const { getGameById } = useGames();
   const { players, addPlayer, error: playerError } = usePlayers();
   const { startNewMatch, error } = useStartMatch();
   const resumableMatches = useResumableMatches();
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [roundsText, setRoundsText] = useState('');
-  const [manualEnd, setManualEnd] = useState(false);
-  const [duplicateMatch, setDuplicateMatch] = useState<Match | null>(null);
-  const roundsInputId = useId();
-  const reasonId = useId();
-
   const game = getGameById(gameId);
+
+  // Le nombre de manches n'est saisi que pour les jeux « chosen » (décision portée par la partie).
+  const roundLimit = game?.rules?.round_limit;
+  const chosen = roundLimit?.type === 'chosen' ? roundLimit : null;
+
+  // Rejouer une table : restaurer les joueurs dans l'ordre des places,
+  // ainsi que le nombre de manches choisi si le jeu en demande un.
+  const replayPlayerIds = replayMatch
+    ? selectReplayPlayerIds(
+        replayMatch,
+        players.map((player) => player.id),
+        game?.players_max ?? Number.MAX_SAFE_INTEGER,
+      )
+    : [];
+  const replayPlannedRounds = replayMatch?.planned_rounds ?? null;
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(replayPlayerIds);
+  const [roundsText, setRoundsText] = useState(() =>
+    replayPlannedRounds === null ? '' : String(replayPlannedRounds),
+  );
+  const [manualEnd, setManualEnd] = useState(
+    () => replayMatch !== undefined && replayMatch.planned_rounds === null,
+  );
+  const [duplicateMatch, setDuplicateMatch] = useState<Match | null>(null);
+  const reasonId = useId();
 
   if (game === null) {
     return (
-      <main className="page setup-page">
-        <BackButton onClick={onBack} label="Retour" />
+      <main className="screen setup-screen">
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Retour"
+          onClick={onBack}
+        >
+          <Icon name="arrow-left" />
+        </button>
         <h1>Jeu introuvable</h1>
-        <p>
+        <p className="subtitle">
           Ce jeu n’existe pas ou n’est plus disponible dans la bibliothèque.
         </p>
       </main>
@@ -56,9 +91,6 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   const playersMax = game.players_max;
   const check = canStartMatch(game, playerCount);
 
-  // Le nombre de manches n'est saisi que pour les jeux « chosen » (décision portée par la partie).
-  const roundLimit = game.rules?.round_limit;
-  const chosen = roundLimit?.type === 'chosen' ? roundLimit : null;
   const roundsMin = chosen?.min ?? 1;
   const roundsMax = chosen?.max;
 
@@ -183,16 +215,28 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
   }
 
   return (
-    <main className="page setup-page">
-      <BackButton onClick={onBack} label="Retour à la fiche" />
+    <main className="screen setup-screen">
+      <div className="flow-header">
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Retour à la fiche"
+          onClick={onBack}
+        >
+          <Icon name="arrow-left" />
+        </button>
+        <div>
+          <p className="eyebrow">Mise en place</p>
+          <strong>{game.name}</strong>
+        </div>
+        <span className="flow-step">Table</span>
+      </div>
 
-      <header className="setup-page__header">
-        <h1>Nouvelle partie : {game.name}</h1>
-        <p className="setup-page__intro">
-          Sélectionnez les joueurs dans l’ordre des places, puis lancez la
-          partie.
-        </p>
-      </header>
+      <PageIntro
+        label="Autour de la table"
+        title="Préparer la partie"
+        subtitle={`${formatPlayerRange(game.players_min, game.players_max)} · choisissez les joueurs dans l’ordre des places.`}
+      />
 
       <div className="setup-form">
         <PlayerSelector
@@ -206,23 +250,33 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
 
         <form className="setup-form__actions" onSubmit={handleSubmit}>
           {chosen !== null && (
-            <>
-              <div className="field field--end-mode">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={manualEnd}
-                    onChange={(event) => setManualEnd(event.target.checked)}
-                  />
-                  Fin manuelle (sans nombre de manches prévu)
-                </label>
+            <section className="setup-options">
+              <div className="section-head">
+                <h2>Objectif de la partie</h2>
               </div>
+              <label className="setting-row">
+                <span>
+                  <strong>Fin manuelle</strong>
+                  <small>Sans nombre de manches prévu</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={manualEnd}
+                  onChange={(event) => setManualEnd(event.target.checked)}
+                />
+              </label>
 
               {!manualEnd && (
-                <div className="field field--rounds">
-                  <label htmlFor={roundsInputId}>Nombre de manches</label>
+                <label className="setting-row">
+                  <span>
+                    <strong>Nombre de manches</strong>
+                    <small>
+                      {roundsMax !== undefined
+                        ? `Entre ${roundsMin} et ${roundsMax}`
+                        : `Au moins ${roundsMin}`}
+                    </small>
+                  </span>
                   <input
-                    id={roundsInputId}
                     type="number"
                     inputMode="numeric"
                     min={roundsMin}
@@ -230,9 +284,9 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
                     value={roundsText}
                     onChange={(event) => setRoundsText(event.target.value)}
                   />
-                </div>
+                </label>
               )}
-            </>
+            </section>
           )}
 
           {expectedRounds !== null && (
@@ -257,10 +311,12 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
 
           <Button
             type="submit"
+            className="setup-submit"
             disabled={!canSubmit}
             aria-describedby={message !== null ? reasonId : undefined}
           >
-            Lancer la partie
+            Ouvrir la table
+            <GameSuitBadge game={game} className="button-suit" />
           </Button>
         </form>
 
@@ -270,6 +326,7 @@ export function MatchSetupPage({ gameId, onBack, onMatchStarted }: MatchSetupPag
             aria-labelledby="setup-duplicate-title"
             role="alert"
           >
+            <p className="eyebrow">Table déjà ouverte</p>
             <h2 id="setup-duplicate-title">
               Une partie identique est déjà {duplicateStateLabel}
             </h2>

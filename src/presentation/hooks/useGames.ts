@@ -6,6 +6,8 @@ import { useOptionalContainer } from '../useContainer';
 
 export interface UseGamesOptions {
   gameRepository?: GameRepository;
+  /** Requête initiale, utilisée quand la bibliothèque est ouverte depuis l'accueil. */
+  initialSearchQuery?: string;
 }
 
 export interface UseGamesResult {
@@ -36,7 +38,9 @@ export function useGames(options: UseGamesOptions = {}): UseGamesResult {
   }
 
   const [games] = useState<Game[]>(() => gameRepository.findAll());
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(
+    () => options.initialSearchQuery ?? '',
+  );
   const [playerCount, setPlayerCountState] = useState<number | null>(null);
 
   const setPlayerCount = useCallback((count: number | null) => {

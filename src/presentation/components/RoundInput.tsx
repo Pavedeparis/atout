@@ -7,34 +7,21 @@ import type {
   RoundInput as RoundInputPayload,
   WinnerRoundInput,
 } from '../../domain/entities';
-import { resolveRankLabel } from '../../domain/rules/scoringRules';
-import { ATTRIBUTION_LABELS, formatPoints } from '../gameLabels';
 import { Button } from './Button';
+import { HierarchyOrderInput } from './HierarchyOrderInput';
 
 export interface RoundInputProps {
   game: Game;
-  /** Participants de la partie, dans l'ordre des sièges. */
   players: readonly Player[];
-  /** Identifiants encore actifs, utilisé pour filtrer les vainqueurs possibles. */
   activePlayerIds?: readonly string[];
   disabled?: boolean;
-  /**
-   * Manche existante à préremplir. Le parent doit changer la `key` du
-   * composant pour charger une autre manche.
-   */
   initialInput?: RoundInputPayload | null;
-  /** Titre de la section ; « Nouvelle manche » par défaut. */
   title?: string;
-  /** Libellé du bouton de validation ; « Valider la manche » par défaut. */
   submitLabel?: string;
-  /** Place le focus sur le premier champ au montage. */
+  formId?: string;
+  hideSubmit?: boolean;
   autoFocus?: boolean;
-  /** Affiche un bouton « Annuler » lorsque fourni. */
   onCancel?: () => void;
-  /**
-   * Renvoie `true` lorsque la manche a été acceptée : le formulaire est alors
-   * réinitialisé. En cas d'échec, la saisie est conservée pour correction.
-   */
   onSubmit: (input: RoundInputPayload) => boolean;
 }
 
@@ -51,10 +38,7 @@ function initialFieldValues(
   players: readonly Player[],
   initialInput: RoundInputPayload | null | undefined,
 ): FieldValues {
-  if (
-    !initialInput ||
-    (game.scoring_kind !== 'points' && game.scoring_kind !== 'hierarchy')
-  ) {
+  if (!initialInput || game.scoring_kind !== 'points') {
     return {};
   }
 
@@ -119,11 +103,26 @@ function initialWinnerId(
   return typeof winnerId === 'string' ? winnerId : '';
 }
 
-/**
- * Formulaire de saisie d'une manche, adapté au mode de comptage du jeu.
- * Le composant construit uniquement le payload ; la validation et le calcul
- * restent dans `domain/rules`.
- */
+function initialHierarchyOrder(
+  game: Game,
+  players: readonly Player[],
+  initialInput: RoundInputPayload | null | undefined,
+): string[] {
+  const seatOrder = players.map((player) => player.id);
+
+  if (!initialInput || game.scoring_kind !== 'hierarchy') {
+    return seatOrder;
+  }
+
+  const input = initialInput as Record<string, number>;
+  const ranked = players
+    .filter((player) => typeof input[player.id] === 'number')
+    .sort((a, b) => (input[a.id] ?? 0) - (input[b.id] ?? 0));
+  const rankedIds = ranked.map((player) => player.id);
+
+  return [...rankedIds, ...seatOrder.filter((id) => !rankedIds.includes(id))];
+}
+
 export function RoundInput({
   game,
   players,
@@ -132,6 +131,8 @@ export function RoundInput({
   initialInput,
   title = 'Nouvelle manche',
   submitLabel = 'Valider la manche',
+  formId,
+  hideSubmit = false,
   autoFocus = false,
   onCancel,
   onSubmit,
@@ -145,8 +146,12 @@ export function RoundInput({
   const [winnerId, setWinnerId] = useState(() =>
     initialWinnerId(game, initialInput),
   );
+  const [hierarchyOrder, setHierarchyOrder] = useState<string[]>(() =>
+    initialHierarchyOrder(game, players, initialInput),
+  );
   const titleId = useId();
-  const formId = useId();
+  const generatedFormId = useId();
+  const resolvedFormId = formId ?? generatedFormId;
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -155,7 +160,7 @@ export function RoundInput({
     }
 
     const firstField = formRef.current?.querySelector<HTMLElement>(
-      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
     );
     firstField?.focus();
   }, [autoFocus]);
@@ -168,23 +173,19 @@ export function RoundInput({
     [activePlayerIds, players],
   );
 
-  const ranks = useMemo(
-    () => Array.from({ length: players.length }, (_, index) => index + 1),
-    [players.length],
-  );
-
-  // Si le vainqueur choisi a été éliminé entre-temps, la sélection est ignorée
-  // sans effet de bord : le formulaire affiche simplement aucune case cochée.
   const selectedWinnerId = winnerPlayers.some(
     (player) => player.id === winnerId,
   )
     ? winnerId
     : '';
 
+  const criteria = game.criteria ?? [];
+
   function reset() {
     setValues({});
     setCriteriaValues({});
     setWinnerId('');
+    setHierarchyOrder(players.map((player) => player.id));
   }
 
   function setCriterionValue(
@@ -203,12 +204,19 @@ export function RoundInput({
 
   function buildInput(): RoundInputPayload {
     switch (game.scoring_kind) {
-      case 'points':
-      case 'hierarchy': {
+      case 'points': {
         const input: Record<string, number> = {};
         for (const player of players) {
           input[player.id] = toNumber(values[player.id]);
         }
+        return input;
+      }
+
+      case 'hierarchy': {
+        const input: Record<string, number> = {};
+        hierarchyOrder.forEach((playerId, index) => {
+          input[playerId] = index + 1;
+        });
         return input;
       }
 
@@ -254,75 +262,66 @@ export function RoundInput({
   if (players.length === 0) {
     return (
       <section className="round-input" aria-labelledby={titleId}>
-        <h2 id={titleId}>{title}</h2>
+        <div className="section-head">
+          <h2 id={titleId}>{title}</h2>
+        </div>
         <p className="rules__empty">Aucun participant disponible.</p>
       </section>
     );
   }
 
   return (
-    <section className="round-input" aria-labelledby={titleId}>
-      <h2 id={titleId}>{title}</h2>
+    <section
+      className={`round-input round-input--${game.scoring_kind}`}
+      aria-labelledby={titleId}
+    >
+      <div className="section-head">
+        <h2 id={titleId}>{title}</h2>
+      </div>
 
       <form
         ref={formRef}
+        id={resolvedFormId}
         className="round-input__form"
         onSubmit={handleSubmit}
       >
-        {(game.scoring_kind === 'points' ||
-          game.scoring_kind === 'hierarchy') && (
-          <ul className="round-input__players">
+        {game.scoring_kind === 'points' && (
+          <div className="round-inputs">
             {players.map((player) => {
-              const inputId = `${formId}-${player.id}`;
-              const label =
-                game.scoring_kind === 'hierarchy'
-                  ? `Rang de ${player.name}`
-                  : `Points de ${player.name}`;
+              const inputId = `${resolvedFormId}-${player.id}`;
 
               return (
-                <li key={player.id} className="round-input__player">
-                  <label htmlFor={inputId}>{label}</label>
-
-                  {game.scoring_kind === 'hierarchy' ? (
-                    <select
-                      id={inputId}
-                      value={values[player.id] ?? ''}
-                      disabled={disabled}
-                      required
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          [player.id]: event.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">—</option>
-                      {ranks.map((rank) => (
-                        <option key={rank} value={rank}>
-                          {resolveRankLabel(rank)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={inputId}
-                      type="number"
-                      inputMode="numeric"
-                      value={values[player.id] ?? ''}
-                      disabled={disabled}
-                      required
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          [player.id]: event.target.value,
-                        }))
-                      }
-                    />
-                  )}
-                </li>
+                <label key={player.id} className="round-input__player">
+                  <span>{player.name}</span>
+                  <input
+                    id={inputId}
+                    type="number"
+                    inputMode="numeric"
+                    value={values[player.id] ?? ''}
+                    disabled={disabled}
+                    required
+                    placeholder="0"
+                    aria-label={`Points de ${player.name}`}
+                    onChange={(event) =>
+                      setValues((current) => ({
+                        ...current,
+                        [player.id]: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
               );
             })}
-          </ul>
+          </div>
+        )}
+
+        {game.scoring_kind === 'hierarchy' && (
+          <HierarchyOrderInput
+            players={players}
+            order={hierarchyOrder}
+            onChange={setHierarchyOrder}
+            disabled={disabled}
+          />
         )}
 
         {game.scoring_kind === 'winner' && (
@@ -332,20 +331,25 @@ export function RoundInput({
             {winnerPlayers.length === 0 ? (
               <p className="rules__empty">Aucun joueur actif.</p>
             ) : (
-              winnerPlayers.map((player) => (
-                <label key={player.id}>
-                  <input
-                    type="radio"
-                    name={`${formId}-winner`}
-                    value={player.id}
-                    checked={selectedWinnerId === player.id}
-                    disabled={disabled}
-                    required
-                    onChange={() => setWinnerId(player.id)}
-                  />
-                  {player.name}
-                </label>
-              ))
+              <div className="choice-grid">
+                {winnerPlayers.map((player) => (
+                  <label
+                    key={player.id}
+                    className={`choice${selectedWinnerId === player.id ? ' selected' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${resolvedFormId}-winner`}
+                      value={player.id}
+                      checked={selectedWinnerId === player.id}
+                      disabled={disabled}
+                      required
+                      onChange={() => setWinnerId(player.id)}
+                    />
+                    {player.name}
+                  </label>
+                ))}
+              </div>
             )}
           </fieldset>
         )}
@@ -353,63 +357,61 @@ export function RoundInput({
         {game.scoring_kind === 'criteria' && (
           <div className="criteria-input-wrapper">
             <table className="criteria-input">
+              <caption className="visually-hidden">
+                Saisie des critères de la manche
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col">Critère</th>
-                  <th scope="col">Points</th>
-                  {players.map((player) => (
-                    <th key={player.id} scope="col">
-                      {player.name}
+                  <th scope="col">Joueur</th>
+                  {criteria.map((criterion) => (
+                    <th scope="col" key={criterion.id}>
+                      {criterion.label}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {(game.criteria ?? []).map((criterion) => (
-                  <tr key={criterion.id}>
-                    <th scope="row">
-                      {criterion.label}
-                      <span className="criteria-input__attribution">
-                        {ATTRIBUTION_LABELS[criterion.attribution]}
-                      </span>
-                    </th>
-                    <td>{formatPoints(criterion.points)}</td>
-                    {players.map((player) => {
+                {players.map((player) => (
+                  <tr key={player.id}>
+                    <th scope="row">{player.name}</th>
+
+                    {criteria.map((criterion) => {
                       const rawValue =
                         criteriaValues[player.id]?.[criterion.id];
 
                       if (criterion.attribution === 'each') {
                         return (
-                          <td key={player.id}>
-                            <input
-                              type="checkbox"
-                              aria-label={`${criterion.label} — ${player.name}`}
-                              checked={rawValue === true}
-                              disabled={disabled}
-                              onChange={(event) =>
-                                setCriterionValue(
-                                  player.id,
-                                  criterion.id,
-                                  event.target.checked,
-                                )
-                              }
-                            />
+                          <td key={criterion.id}>
+                            <label className="criteria-input__check">
+                              <input
+                                type="checkbox"
+                                aria-label={`${criterion.label} — ${player.name}`}
+                                checked={rawValue === true}
+                                disabled={disabled}
+                                onChange={(event) =>
+                                  setCriterionValue(
+                                    player.id,
+                                    criterion.id,
+                                    event.target.checked,
+                                  )
+                                }
+                              />
+                            </label>
                           </td>
                         );
                       }
 
-                      const numericValue =
-                        typeof rawValue === 'string' ? rawValue : '0';
-
                       return (
-                        <td key={player.id}>
+                        <td key={criterion.id}>
                           <input
                             type="number"
                             min="0"
                             step="1"
                             inputMode="numeric"
                             aria-label={`${criterion.label} — ${player.name}`}
-                            value={numericValue}
+                            value={
+                              typeof rawValue === 'string' ? rawValue : '0'
+                            }
                             disabled={disabled}
                             onChange={(event) =>
                               setCriterionValue(
@@ -429,16 +431,20 @@ export function RoundInput({
           </div>
         )}
 
-        <div className="round-input__actions">
-          <Button type="submit" disabled={disabled}>
-            {submitLabel}
-          </Button>
-          {onCancel && (
-            <Button variant="secondary" onClick={onCancel}>
-              Annuler
-            </Button>
-          )}
-        </div>
+        {(!hideSubmit || onCancel) && (
+          <div className="round-input__actions">
+            {!hideSubmit && (
+              <Button type="submit" disabled={disabled}>
+                {submitLabel}
+              </Button>
+            )}
+            {onCancel && (
+              <Button variant="secondary" onClick={onCancel}>
+                Annuler
+              </Button>
+            )}
+          </div>
+        )}
       </form>
     </section>
   );

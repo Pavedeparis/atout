@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { Game } from '../../domain/entities';
 import {
@@ -18,7 +17,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function renderRuleValue(value: unknown): ReactNode {
   if (value === null || value === undefined) {
-    return <span className="rules__empty">—</span>;
+    return (
+      <span className="rules__empty">
+        <span aria-hidden="true">—</span>
+        <span className="visually-hidden">Non renseigné</span>
+      </span>
+    );
   }
 
   if (typeof value === 'string' || typeof value === 'number') {
@@ -31,7 +35,12 @@ function renderRuleValue(value: unknown): ReactNode {
 
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      return <span className="rules__empty">—</span>;
+      return (
+        <span className="rules__empty">
+          <span aria-hidden="true">—</span>
+          <span className="visually-hidden">Non renseigné</span>
+        </span>
+      );
     }
 
     return (
@@ -47,7 +56,12 @@ function renderRuleValue(value: unknown): ReactNode {
     const entries = Object.entries(value);
 
     if (entries.length === 0) {
-      return <span className="rules__empty">—</span>;
+      return (
+        <span className="rules__empty">
+          <span aria-hidden="true">—</span>
+          <span className="visually-hidden">Non renseigné</span>
+        </span>
+      );
     }
 
     return (
@@ -67,13 +81,10 @@ function renderRuleValue(value: unknown): ReactNode {
 
 /**
  * Rendu partagé des règles et des critères d'un jeu.
- * Utilisé par la fiche jeu et par la modale ouverte en cours de partie afin
- * d'éviter toute divergence de présentation.
+ * Utilisé par la fiche jeu et par la feuille de règles ouverte en cours de
+ * partie afin d'éviter toute divergence de présentation.
  */
 export function GameRulesContent({ game }: GameRulesContentProps) {
-  const criteriaTitleId = useId();
-  const rulesTitleId = useId();
-
   const roundLimit = game.rules?.round_limit;
   const descriptiveRules = game.rules
     ? Object.entries(game.rules).filter(([key]) => key !== 'round_limit')
@@ -87,10 +98,13 @@ export function GameRulesContent({ game }: GameRulesContentProps) {
   return (
     <>
       {hasCriteria && (
-        <section className="rules-section" aria-labelledby={criteriaTitleId}>
-          <h2 id={criteriaTitleId}>Critères de score</h2>
+        <section className="rules-block">
+          <h2 className="rules-block__title">Critères de score</h2>
           <div className="criteria-table-wrapper">
             <table className="criteria-table">
+              <caption className="visually-hidden">
+                Critères de score de {game.name}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Critère</th>
@@ -112,33 +126,35 @@ export function GameRulesContent({ game }: GameRulesContentProps) {
         </section>
       )}
 
-      <section className="rules-section" aria-labelledby={rulesTitleId}>
-        <h2 id={rulesTitleId}>Règles</h2>
-
-        {!roundLimit && !hasDescriptiveRules && (
-          <p className="rules__empty">
-            Aucune règle détaillée n’est disponible pour ce jeu.
-          </p>
-        )}
-
-        {roundLimit && (
-          <section className="rules-subsection">
-            <h3>Nombre de manches</h3>
+      {roundLimit && (
+        <div className="prose-list">
+          <article>
+            <h2>Nombre de manches</h2>
             <ul className="rules__list">
               {formatRoundLimit(roundLimit).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-          </section>
-        )}
+          </article>
+        </div>
+      )}
 
-        {descriptiveRules.map(([key, value]) => (
-          <section key={key} className="rules-subsection">
-            <h3>{formatRuleKey(key)}</h3>
-            {renderRuleValue(value)}
-          </section>
-        ))}
-      </section>
+      {hasDescriptiveRules && (
+        <div className="prose-list">
+          {descriptiveRules.map(([key, value]) => (
+            <article key={key}>
+              <h2>{formatRuleKey(key)}</h2>
+              {renderRuleValue(value)}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {!roundLimit && !hasDescriptiveRules && (
+        <p className="rules__empty">
+          Aucune règle détaillée n’est disponible pour ce jeu.
+        </p>
+      )}
     </>
   );
 }

@@ -1,16 +1,7 @@
-import type {
-  Match,
-  MatchStatus,
-  Participant,
-  Round,
-} from '../../domain/entities';
+import type { Match, MatchStatus, Participant, Round } from '../../domain/entities';
 import type { MatchRepository } from '../../domain/ports/MatchRepository';
 import type { StorageLike } from './StorageLike';
-import {
-  STORAGE_KEYS,
-  createStorageClient,
-  resolveStorage,
-} from './storageClient';
+import {STORAGE_KEYS, createStorageClient, resolveStorage} from './storageClient';
 import type { StorageClient } from './storageClient';
 
 const MATCH_STATUSES: ReadonlySet<MatchStatus> = new Set([

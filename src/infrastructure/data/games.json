@@ -29,9 +29,21 @@
       "round_limit": {
         "type": "by_player_count",
         "ranges": [
-          { "min": 3, "max": 4, "rounds": 3 },
-          { "min": 5, "max": 6, "rounds": 2 },
-          { "min": 7, "max": 8, "rounds": 1 }
+          {
+            "min": 3,
+            "max": 4,
+            "rounds": 3
+          },
+          {
+            "min": 5,
+            "max": 6,
+            "rounds": 2
+          },
+          {
+            "min": 7,
+            "max": 8,
+            "rounds": 1
+          }
         ]
       }
     }
@@ -47,7 +59,10 @@
     "end_condition": "rounds",
     "ranking_mode": "score",
     "rules": {
-      "round_limit": { "type": "chosen", "min": 1 },
+      "round_limit": {
+        "type": "chosen",
+        "min": 1
+      },
       "objective": "Se débarrasser de toutes ses cartes avant les autres joueurs pour obtenir le statut de Président lors de la manche suivante.",
       "deck": "Un ou deux jeux de 52 cartes selon le nombre de joueurs (ordre croissant des forces : 3 à 10, Valet, Dame, Roi, As, puis 2 comme carte la plus forte).",
       "play_rules": "Le premier joueur pose 1 ou plusieurs cartes de même valeur. Les joueurs suivants doivent poser strictement plus de cartes de valeur supérieure ou égale, ou passer leur tour.",
@@ -86,6 +101,7 @@
       {
         "id": "scopa-carte",
         "label": "Carte (majorité de cartes ramassées)",
+        "description":"",
         "points": 1,
         "attribution": "most",
         "tie_policy": "none"
@@ -93,6 +109,7 @@
       {
         "id": "scopa-denari",
         "label": "Deniers (majorité de cartes Deniers)",
+        "description":"",
         "points": 1,
         "attribution": "most",
         "tie_policy": "none"
@@ -100,12 +117,14 @@
       {
         "id": "scopa-settebello",
         "label": "Settebello (7 de Deniers)",
+        "description":"",
         "points": 1,
         "attribution": "each"
       },
       {
         "id": "scopa-primiera",
         "label": "Primiera (meilleure combinaison de 4 cartes, une par enseigne)",
+        "description":"",
         "points": 1,
         "attribution": "most",
         "tie_policy": "none"
@@ -113,6 +132,7 @@
       {
         "id": "scopa-scope",
         "label": "Scope réalisées pendant la donne",
+        "description":"",
         "points": 1,
         "attribution": "per_unit"
       }
@@ -140,5 +160,107 @@
       },
       "slap_rule": "La « tape » : si deux cartes de même valeur se suivent dans le pot (ou selon la variante pratiquée, comme un sandwich ou un doublé), le premier joueur à taper sur le tas remporte le pot ; taper à tort oblige à donner une carte au pot ou aux autres joueurs."
     }
+  },
+  {
+    "id": "smile-life",
+    "name": "Smile Life",
+    "players_min": 3,
+    "players_max": 8,
+    "scoring_kind": "points",
+    "winning_direction": "highest",
+    "target_score": null,
+    "end_condition": "rounds",
+    "ranking_mode": "score",
+    "rules": {
+      "objective": "Avoir le plus de smile",
+      "deck": "Cartes spéciales",
+      "pass_direction": "",
+      "play_rules": "",
+      "round_limit": {
+        "type": "fixed",
+        "rounds": 1
+      }
+    }
+  },
+  {
+    "id": "bataille-norvegienne",
+    "name": "Bataille norvegienne",
+    "players_min": 2,
+    "players_max": 8,
+    "scoring_kind": "winner",
+    "winning_direction": "highest",
+    "target_score": null,
+    "end_condition": "last_active_player",
+    "ranking_mode": "elimination",
+    "rules": {
+      "objective": "Remporter l'ensemble des cartes du paquet en étant le dernier joueur en lice.",
+      "deck": "Jeu standard de 52 cartes distribué intégralement et équitablement entre les joueurs (paquets gardés faces cachées).",
+      "play_rules": "Chacun retourne à tour de rôle la carte du dessus de son paquet dans le pot central. Si aucune carte spéciale n'est jouée, le tour continue.",
+      "special_cards": {
+        "as": "Oblige le joueur suivant à poser 4 cartes face visible (ou jusqu'à ce qu'il pose une figure/As). Si aucune carte spéciale n'apparaît dans ces cartes, le joueur ayant joué l'As remporte tout le pot.",
+        "roi": "Oblige le joueur suivant à poser 3 cartes face visible selon le même principe de reprise du pot.",
+        "dame": "Oblige le joueur suivant à poser 2 cartes face visible selon le même principe de reprise du pot.",
+        "valet": "Oblige le joueur suivant à poser 1 carte face visible selon le même principe de reprise du pot."
+      },
+      "slap_rule": "La « tape » : si deux cartes de même valeur se suivent dans le pot (ou selon la variante pratiquée, comme un sandwich ou un doublé), le premier joueur à taper sur le tas remporte le pot ; taper à tort oblige à donner une carte au pot ou aux autres joueurs."
+    }
+  },
+  {
+    "id": "qwinto",
+    "name": "Qwinto",
+    "players_min": 2,
+    "players_max": 6,
+    "scoring_kind": "criteria",
+    "winning_direction": "highest",
+    "target_score": null,
+    "end_condition": "rounds",
+    "ranking_mode": "score",
+    "rules": {
+      "objective": "Marquer le plus de points en inscrivant les résultats des dés dans les trois rangées colorées sans doublons ni ordre décroissant.",
+      "deck": "3 dés (orange, jaune, violet) et une feuille de score par joueur.",
+      "play_rules": "Le joueur actif lance 1 à 3 dés de son choix. Tous les joueurs peuvent inscrire la somme obtenue dans une case libre d'une rangée correspondant à l'un des dés lancés (ordre strictement croissant de gauche à droite, aucun doublon par rangée ni par colonne). Si le joueur actif n'inscrit rien, il coche une case « lancer manqué ».",
+      "end_trigger": "La partie s'arrête immédiatement dès qu'un joueur complète sa 2e rangée ou coche son 4e lancer manqué.",
+      "round_limit": {
+        "type": "fixed",
+        "rounds": 1
+      }
+    },
+    "criteria": [
+      {
+        "id": "qwinto-orange",
+        "label": "Rangée Orange",
+        "description": "nb de cases, ou chiffre de droite si complète",
+        "points": 1,
+        "attribution": "per_unit"
+      },
+      {
+        "id": "qwinto-jaune",
+        "label": "Rangée Jaune",
+        "description": "nb de cases, ou chiffre de droite si complète",
+        "points": 1,
+        "attribution": "per_unit"
+      },
+      {
+        "id": "qwinto-violet",
+        "label": "Rangée Violette",
+        "description": "nb de cases, ou chiffre de droite si complète",
+        "points": 1,
+        "attribution": "per_unit"
+      },
+      {
+        "id": "qwinto-colonnes",
+        "label": "Somme des pentagones",
+        "description": "colonnes complètes",
+        "points": 1,
+        "attribution": "per_unit"
+      },
+      {
+        "id": "qwinto-rates",
+        "label": "Lancers manqués",
+        "description": "-5 pts chacun",
+        "points": -5,
+        "attribution": "per_unit"
+      }
+    ]
   }
 ]

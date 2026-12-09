@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import './presentation/styles/index.css'
+import App from './presentation/App.tsx'
 import { ErrorBoundary } from './presentation/components/ErrorBoundary.tsx'
 import { ContainerProvider } from './presentation/ContainerProvider.tsx'
 

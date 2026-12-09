@@ -1,6 +1,11 @@
 import type { ComponentPropsWithRef } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'link';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'link'
+  | 'danger'
+  | 'icon';
 
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   /** Style visuel du bouton : action principale, secondaire ou navigation. */
@@ -8,9 +13,11 @@ export interface ButtonProps extends ComponentPropsWithRef<'button'> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'button button--primary',
-  secondary: 'button button--secondary',
-  link: 'link-button',
+  primary: 'primary-button',
+  secondary: 'secondary-button',
+  link: 'text-action',
+  danger: 'danger-button',
+  icon: 'icon-button',
 };
 
 /**

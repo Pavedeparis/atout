@@ -5,6 +5,7 @@ export const STORAGE_PREFIX = 'atout:v1:';
 export const STORAGE_KEYS = {
   matches: 'matches',
   players: 'players',
+  profile: 'profile',
 } as const;
 
 export interface StorageClient {
