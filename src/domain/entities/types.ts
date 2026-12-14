@@ -3,7 +3,7 @@ export type NumOrParam = number | { param: ID }; // nb fixe ou la valeur d'un pa
 
 // ─── Fiche de jeu ────────────────────────────────────────────────────
 
-export interface GameSheet {
+export interface Game {
   id: ID;
   name: string;
   description?: string;
@@ -162,7 +162,7 @@ export interface Player {
 export interface Match {
   id: ID;
   // sheetId: ID;
-  // sheetSnapshot: GameSheet; // Copie figée de la fiche au lancement
+  // sheetSnapshot: Game; // Copie figée de la fiche au lancement
   params: Record<ID, ParamValue>;
   players: Player[];
   rounds: Round[];

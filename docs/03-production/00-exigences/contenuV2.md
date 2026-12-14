@@ -36,11 +36,15 @@ Contrat d'accès et de sauvegarde des parties
 * save
 * findById
 * findPlaying
+* findPaused
 * findFinished
 * findAll
 
 **Condition d'application/ vérification** : vérifier que :
-* une partie en statut `playing` / `finished` est bien retournée par `findPlaying` / `findFinished` 
+* une partie en statut `playing` est bien retournée par `findPlaying` 
+* une partie en statut `paused` est bien retournée par `findPaused` 
+* une partie en statut `finished` est bien retournée par `findFinished`
+* une partie abandonée n'est pas retournée 
 * une partie inexistante renvoie null
 
 #### PlayerRepository.ts
@@ -48,6 +52,7 @@ Abstraction de la gestion des profils de joueurs afin de pouvoir changer le méc
 * save(player)
 * update(player) 
 * findById
+* findAll
 
 **Condition d'application/ vérification** : vérifier que,
 * un joueur `Joueur` est bien retourné par `findById`
