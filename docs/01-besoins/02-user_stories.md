@@ -1,4 +1,4 @@
-dans la bibliothèque afin de trouver rapidement ses règles et sa fiche. 
+**US01 : Rechercher un jeu par nom :** En tant que joueur, je veux rechercher un jeu par son nom  dans la bibliothèque afin de trouver rapidement ses règles et sa fiche. 
 Critères d’acceptation :
 - Etant donné que je suis sur la bibliothèque de jeux, quand je saisis un nom, alors la liste filtre en affichant les jeux correspondants (sans prendre en compte les majuscules ni les accents). 
 

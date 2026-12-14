@@ -30,3 +30,21 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+
+## Structure 
+src/
+├─ domain/
+│  ├─ entities/       types.ts, index.ts
+│  ├─ ports/          
+│  └─ rules/          
+├─ infrastructure/
+│  ├─ data/           games.json
+│  └─ storage/        
+├─ presentation/
+│  ├─ components/     
+│  ├─ pages/          
+│  ├─ hooks/          
+│  └─ App.tsx         
+├─ container.ts       composition des dépendances
+└─ main.tsx           point de montage
