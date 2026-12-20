@@ -20,8 +20,8 @@ Contrats d'accès aux données, attendus du stockage sans imposer la technologie
 
 #### GameRepository.ts
 Contrat d'accès au catalogue de jeux, faire le pont entre le catalogue et sa source 
-* **findAll() -> Game[]** : retourne tout le catalogue avec des ids uniques
-* **findById(id) -> Game ou vide** : retourne la fiche existante sinon null
+  **findAll() -> Game[]** : retourne tout le catalogue avec des ids uniques
+  **findById(id) -> Game ou vide** : retourne la fiche existante sinon null
 
 **Condition d'application/ vérification** : vérifier que :
 * une liste de jeux `Game[]` est bien retournée par `findAll`
@@ -30,12 +30,12 @@ Contrat d'accès au catalogue de jeux, faire le pont entre le catalogue et sa so
 
 #### MatchRepository.ts
 Contrat d'accès et de sauvegarde des parties
-* **save(match) -> void** : sauvegarde ou écrase par id
-* **findById(id) -> Match** retourne la partie existante ou null
-* **findPlaying -> Match[]** : retourne uniquement les parties en cours de jeu
-* **findPaused -> Match[]** : retourne uniquement les parties mises en pause
-* **findFinished -> Match[]** : retourne uniquement les parties terminées
-* **findAll -> Match[]** : retourne toutes les parties, sauf les abandoned 
+  **save(match) -> void** : sauvegarde ou écrase par id
+  **findById(id) -> Match** retourne la partie existante ou null
+  **findPlaying -> Match[]** : retourne uniquement les parties en cours de jeu
+  **findPaused -> Match[]** : retourne uniquement les parties mises en pause
+  **findFinished -> Match[]** : retourne uniquement les parties terminées
+  **findAll -> Match[]** : retourne toutes les parties, sauf les abandoned 
 
 **Condition d'application/ vérification** : vérifier que :
 * une partie en statut `playing` est bien retournée par `findPlaying` 
@@ -46,10 +46,10 @@ Contrat d'accès et de sauvegarde des parties
 
 #### PlayerRepository.ts
 Abstraction de la gestion des profils de joueurs afin de pouvoir changer le mécanisme de persistance sans modifier le domaine ni les composants
-* **save(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
-* **update(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
-* **findById(id) -> player ou null**: retourne le joueur existant sinon vide
-* **findAll() -> Player[]** : retourne tous les joueurs
+  **save(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
+  **update(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
+  **findById(id) -> player ou null**: retourne le joueur existant sinon vide
+  **findAll() -> Player[]** : retourne tous les joueurs
 
 **Condition d'application/ vérification** : vérifier que,
 * un joueur `Joueur` est bien retourné par `findById`
@@ -61,8 +61,8 @@ Logique métier avec des fonctions pures et génériques
 #### ruleUtils.ts
 Fichier ajouté à l'étape 3, centralise des helpers partagés entre les fichiers.
 
-* **resolveNumOrParam(value: NumOrParam, params: Record<ID, ParamValue>) -> number** : résout une valeur numérique fixe ou la valeur d'un paramètre ; lève une erreur si la valeur n'est pas finie ou si le paramètre est absent/non numérique.
-* **findEntry(round, fieldId, targetId?) -> Entry | undefined** : cherche une entrée par fieldId et targetId.
+  **resolveNumOrParam(value: NumOrParam, params: Record<ID, ParamValue>) -> number** : résout une valeur numérique fixe ou la valeur d'un paramètre ; lève une erreur si la valeur n'est pas finie ou si le paramètre est absent/non numérique.
+  **findEntry(round, fieldId, targetId?) -> Entry | undefined** : cherche une entrée par fieldId et targetId.
 
 #### gameRules.ts
 - **normalizeText(text) -> string** : normalise le texte pour rechercher un jeu sans tenir compte des accents, les minuscules, les espaces, tirets, apostrophes pour faciliter la recherche 
@@ -135,11 +135,11 @@ Contrat minimal pour stocker des valeurs : getItem lit une valeur et setItem l'�
 #### storageClient.ts
 Petit adaptateur autour du stockage :
 * le préfixe des clés est atout:v2: et les clés utilisées sont : 
-* * `matches` pour les parties
-* * `players` pour les joueurs
-* **createMemoryStorage()** crée un stockage en mémoire de secours
-* **resolveStorage()** renvoie localStorage s'il est accessible, sinon un stockage en mémoire
-* **createStorageClient(store)** fournit deux fonctions :
+  * `matches` pour les parties
+  * `players` pour les joueurs
+  **createMemoryStorage()** crée un stockage en mémoire de secours
+  **resolveStorage()** renvoie localStorage s'il est accessible, sinon un stockage en mémoire
+  **createStorageClient(store)** fournit deux fonctions :
 ** readJson lit une clé et renvoie la valeur de repli
 ** writeJson écrit une valeur et renvoie vrai si l'écriture a réussi, faux sinon (par exemple quand le stockage est plein)
 
@@ -166,27 +166,50 @@ Composants UI réutilisables et pilotés principalement apr leurs props. Tout ce
 
 ### Hooks 
 Setter et getter pour les fonctions des repositories de chaque entité, ils font el lien entre les écrans, les règles et les repositories
+Chaque hook prend en paramètre un repository (par défaut celui du conteneur)
+
+**Comportements communs** :
+* lectures synchrones
+* après chaque écriture, le hook sauvegarde via le repository et recharge son état depuis ce dernier 
+* les identifiants et les dates sont générés dans les hooks
+
 #### usegames.ts
 Il permet de fournir aux pages de catalogue et de détail l'accès aux jeux et au filtage. 
 Gère : 
-* liste des jeux
-* requête de recherche
-* jeux filtrés
-* récupération d'un jeu par son ID
+* liste des jeux (findAll)
+* requête de recherche (search et setSearch)
+* jeux filtrés (filterGames)
+* récupération d'un jeu par son ID (findById)
+* filtre par nb de joueurs (playerCount, setPlayerCount)
 
 #### useplayer.ts
 Gère :
-* la liste des joueurs 
-* l'ajout d'un nouveau joueur 
+* la liste des joueurs (findAll)
+* l'ajout d'un nouveau joueur (save)
 
 Plus tard : suppression, modification joueur 
 
 #### usematch.ts
 Permet d'organsier le cycle de vie d'une partie 
 Gère : 
-- le début de partie
-- le déroulement de la partie 
-- la fin de partie 
+- le début de partie (canStartMatch, createMatch)
+- le déroulement de la partie :
+  * validation (validateRound)
+  * ajout et modification de manches (addRound, updateRound)
+  * ajout d'évènements (addEvent)
+  * pause et reprise (pause, resume)
+* la fin de partie :
+  * manuelle (finish)
+  * automatique (finishMatchIfOver)
+  * abandon (abandon)
+* liste des parties :
+  * en cours (findPlaying)
+  * en pause (findPaused)
+  * terminées (findFinished)
+  * toutes sauf celles abandonnées (findAll)
+  * rafraichissement des listes (refreshLists)
+* le chargement d'une partie par son id (findById)
+* etat calculé de la partie (computeMatchState)
 
 ### Pages 
 L'architecture des pages a été décrite dans le fichier architecture.md 
