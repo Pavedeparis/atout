@@ -46,8 +46,8 @@ Contrat d'accès et de sauvegarde des parties
 
 #### PlayerRepository.ts
 Abstraction de la gestion des profils de joueurs afin de pouvoir changer le mécanisme de persistance sans modifier le domaine ni les composants
-* **save(player) -> void** : créé un joueur 
-* **update(player) -> void** : modifie un joueur existant
+* **save(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
+* **update(player) -> void** : ajoute le joueur ou remplace celui qui a le même id (upsert)
 * **findById(id) -> player ou null**: retourne le joueur existant sinon vide
 * **findAll() -> Player[]** : retourne tous les joueurs
 
@@ -121,19 +121,42 @@ Donnés et persistance
 #### games.json 
 Fichier json qui répertorie les jeux conformément aux mododèle de `types.ts`. Il permet de fournir le référentiel initial des jeux et de leurs règles sous forme de données structurées.
 
-### storage
-Gestion du stockage local
-- parties
--- récupérer toutes les parties
--- sauvegarder une partie
--- récupérer une partie par son id
--- récupérer toutes les parties en cours
--- récupérer toutes les parties terminées
+#### JsonGameRepository.ts
+Respecte GameRepository : lit games.json et renvoie des copies pour que le catalogue ne soit pas modifié par erreur
+* findAll retourne tous les jeux 
+* findById retourne null si le jeu n'existe pas
 
-- joueurs
--- récupérer toutes les parties
--- sauvegarder un joueur
--- récupérer un joueur avec un id 
+### storage
+Gestion du stockage local, toutes les clés commencent par `atout:v2:`
+
+#### StorageLike.ts
+Contrat minimal pour stocker des valeurs : getItem lit une valeur et setItem l'écrit
+
+#### storageClient.ts
+Petit adaptateur autour du stockage :
+* le préfixe des clés est atout:v2: et les clés utilisées sont : 
+* * `matches` pour les parties
+* * `players` pour les joueurs
+* **createMemoryStorage()** crée un stockage en mémoire de secours
+* **resolveStorage()** renvoie localStorage s'il est accessible, sinon un stockage en mémoire
+* **createStorageClient(store)** fournit deux fonctions :
+** readJson lit une clé et renvoie la valeur de repli
+** writeJson écrit une valeur et renvoie vrai si l'écriture a réussi, faux sinon (par exemple quand le stockage est plein)
+
+#### LocalStorageMatchRepository.ts
+Stocke les parties dans le stockage local (clé matches) et respecte MatchRepository :
+* save(match) -> void : sauvegarder la partie : si une partie a déjà le même id, elle est remplacée, sinon la partie est ajoutée
+* findById(id) -> Match | null : retourne la partie par son id, vide si elle n'existe pas 
+* findPlaying() -> Match[] : retourne uniquement les parties en cours (statut playing)
+* findPaused() -> Match[] : retourne uniquement les parties en pause (statut paused)
+* findFinished() -> Match[] : retourne uniquement les parties terminées (statut finished)
+* findAll() -> Match[] : récupère toutes les parties sauf les parties abandonnées (statut abandoned)
+
+#### LocalStoragePlayerRepository.ts
+Stocke les joueurs dans le stockage local (clé players) et respecte PlayerRepository :
+* save(player) -> void et update(player) -> void : les deux font la même chose, ajoutent le joueur ou remplacent celui qui a le même id (upsert)
+* findById(id) -> Player | null : retourne un joueur avec un id, vide s'il n'existe pas
+* findAll() -> Player[] : retourne tous les joueurs
 
 ## Couche présentation
 Interface utilisateur et état
