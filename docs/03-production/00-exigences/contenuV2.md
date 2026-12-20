@@ -1,9 +1,5 @@
-
-
-
 # src
-- app.tsx : point d'entrée
-
+- main.tsx : point d'entrée
 
 ## Couche domaine
 ### entities/
@@ -14,6 +10,7 @@ Réexporte l'ensemble des types de types.ts pour simplifier les imports.
 #### types.ts 
 **Contexte** : Centralise le vocabulaire métier car il permet de définir les types et les interface génériques du domaine. 
 **Contrainte** : aucune logique métier 
+
 **Conditions d'application** : valider la compilation Typescript,vérifer qu'un objet est rejeté s'il est mal typé
 
 ### ports/
@@ -23,8 +20,8 @@ Contrats d'accès aux données, attendus du stockage sans imposer la technologie
 
 #### GameRepository.ts
 Contrat d'accès au catalogue de jeux, faire le pont entre le catalogue et sa source 
-* findAll
-* findById
+* **findAll() -> Game[]** : retourne tout le catalogue avec des ids uniques
+* **findById(id) -> Game ou vide** : retourne la fiche existante sinon null
 
 **Condition d'application/ vérification** : vérifier que :
 * une liste de jeux `Game[]` est bien retournée par `findAll`
@@ -33,12 +30,12 @@ Contrat d'accès au catalogue de jeux, faire le pont entre le catalogue et sa so
 
 #### MatchRepository.ts
 Contrat d'accès et de sauvegarde des parties
-* save
-* findById
-* findPlaying
-* findPaused
-* findFinished
-* findAll
+* **save(match) -> void** : sauvegarde ou écrase par id
+* **findById(id) -> Match** retourne la partie existante ou null
+* **findPlaying -> Match[]** : retourne uniquement les parties en cours de jeu
+* **findPaused -> Match[]** : retourne uniquement les parties mises en pause
+* **findFinished -> Match[]** : retourne uniquement les parties terminées
+* **findAll -> Match[]** : retourne toutes les parties, sauf les abandoned 
 
 **Condition d'application/ vérification** : vérifier que :
 * une partie en statut `playing` est bien retournée par `findPlaying` 
@@ -49,30 +46,42 @@ Contrat d'accès et de sauvegarde des parties
 
 #### PlayerRepository.ts
 Abstraction de la gestion des profils de joueurs afin de pouvoir changer le mécanisme de persistance sans modifier le domaine ni les composants
-* save(player)
-* update(player) 
-* findById
-* findAll
+* **save(player) -> void** : créé un joueur 
+* **update(player) -> void** : modifie un joueur existant
+* **findById(id) -> player ou null**: retourne le joueur existant sinon vide
+* **findAll() -> Player[]** : retourne tous les joueurs
 
 **Condition d'application/ vérification** : vérifier que,
 * un joueur `Joueur` est bien retourné par `findById`
 * un joueur inexistant renvoie null
 
 ### rules/
-Logique métier avec des foncitons pures et génériques
+Logique métier avec des fonctions pures et génériques
+
+#### ruleUtils.ts
+Fichier ajouté à l'étape 3, centralise des helpers partagés entre les fichiers.
+
+* **resolveNumOrParam(value: NumOrParam, params: Record<ID, ParamValue>) -> number** : résout une valeur numérique fixe ou la valeur d'un paramètre ; lève une erreur si la valeur n'est pas finie ou si le paramètre est absent/non numérique.
+* **findEntry(round, fieldId, targetId?) -> Entry | undefined** : cherche une entrée par fieldId et targetId.
 
 #### gameRules.ts
-- normaliser le texte pour pouvoir rechercher un jeu sans prendre en compte les accents, les minuscules, les espaces pour faciliter la recherche  
-- filtrer les jeux en fonction du nombre de joueurs (fonctionnalité extensible plus tard pour filtrer avec d'autres critères) `filterGames(games, query)`
-* 
+- **normalizeText(text) -> string** : normalise le texte pour rechercher un jeu sans tenir compte des accents, les minuscules, les espaces, tirets, apostrophes pour faciliter la recherche 
+- **filterGames(games, query) -> Game[]** : filtre les jeux en fonction du nombre de joueurs (fonctionnalité extensible plus tard pour filtrer avec d'autres critères) 
+- **validateGame(game) -> string[]** : valide la cohérence structurelle d'une fiche avant de créer une partie :
+  - identifiants de jeu, paramètres, compteurs, champs et champs de fin non vides et uniques 
+  - références valides vers les paramètres (NumOrParam), compteurs, champs, champs de fin, conditions de fin et classement 
+  - compatibilité des sources de score avec les types de champs
+  - bornes et valeurs par défaut des paramètres, compteurs et champs numériques
 
 #### matchRules.ts
-- vérifier qu'un jeu peu commencer (bon nombre de joueur), respecte le nb max de joueur et le nb min de joueur et que l'input soit un entier 
-- créer une nouvelle partie
-- mettre en pause une partie
-- reprendre une partie en cours
-- finir une partie
-- abandonner une partie
+- **canStartMatch(game, playerCount) -> boolean** : vérifie qu'un jeu peu commencer (bon nombre de joueur), respecte le nb max de joueur et le nb min de joueur et que l'input soit un entier 
+- **createMatch({ id, game, players, params?, startedAt }) -> Match** : crée une partie playing vide
+- **pauseMatch(match, updatedAt) -> Match** : playing -> paused : mettre en pause une partie
+- **resumeMatch(match, updatedAt) -> Match** : paused -> playing : reprendre une partie en cours
+- **finishMatch(match, updatedAt) -> Match** : fin manuelle uniquement 
+- **finishMatchIfOver(match, updatedAt) -> Match** : fin automatique si la condition de fin est vraie 
+- **abandonMatch(match, updatedAt) -> Match** : abandonner une partie (playing/paused -> abandoned)
+
 * saisir le nombre de manches 
 * valider un tour 
 
@@ -81,21 +90,36 @@ Plus tard :
 - ajouter un participant à un jeu lancé
 - supprimer un participant à un jeu lancé
 
-#### roundRules
-- valider les input de score (il faut que ça respecte les critères de chaque type de round)
+#### roundRules.ts
+- **validateRound(match, round) -> string[]** : valide les saisies de scores d'une manche (il faut que ça respecte les critères de chaque type de round)
+  - round.n est un entier positif 
+  - champs connus, pas de doublon, scope et targetId cohérents
+  - number : min absent vaut 0 (une valeur négative n'est acceptée que si min est explicitement négatif) 
+  - exclusive : vide autorisé que si c'est optionnel sinon un joueur doit être désigné 
+  - rank : classement de compétition exige que les rangs soient 1, 2, ... etc jusqu'à n 
+- **updateRound(match, round, updatedAt) -> Match** : remplace la manche existante ayant le même n, il faut vérifier qu'on ajoute pas de manche si le n existe pas 
+- **addRound(match, round, updatedAt) -> Match** : ajoute une nouvelle manche en lui assignant n = match.rounds.length + 1 (numérotation unique et continue 1, ..., N) après validation
 
-#### scoringRules 
-- calculer les scores d'une manche selon le mode de comptage du jeu
-- vérifier si la partie est terminée
+#### eventRules.ts
+Ajouté durant l'étape 5, généré par IA pour décire le fichier, à créer 
+- **addEvent(match, event, updatedAt) -> Match** : ajoute un événement validé à une partie playing ou paused :
+  - id non vide et unique dans match.events ;
+  - at non vide ;
+  - joueur connu pour eliminated et returned ;
+  - round existant si fourni ;
+  - texte non vide pour note.
+
+#### scoringRules.ts
+- **computeMatchState(match) -> ComputedState** : calcule depuis match.gameSnapshot les totaux, l'historique, les éliminés et le classement 
+- **isEndConditionReached(match) -> boolean** : vérifie si la partie est terminée (conditions de game.end)
 - donner le classement final 
-
 
 ## Couche infrastructure
 Donnés et persistance
 
 ### data
 #### games.json 
-Fichier json qui répertorie les jeux conformément aux mododèle `types.ts`. Il permet de fournir le référentiel initial des jeux et de leurs règles sous forme de données structurées. 
+Fichier json qui répertorie les jeux conformément aux mododèle de `types.ts`. Il permet de fournir le référentiel initial des jeux et de leurs règles sous forme de données structurées.
 
 ### storage
 Gestion du stockage local

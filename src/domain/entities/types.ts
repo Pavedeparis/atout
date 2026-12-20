@@ -15,8 +15,7 @@ export interface Game {
   tracks: Track[];                 // les compteurs cumulés (points, vies…)
   fields: Field[];                 // concerne rules : ce qu'on saisit à chaque manche
   scoring: Scoring;                // saisies → mouvements des compteurs
-  checks: Check[];                 // concerne rules : contraintes, vérifier que c'est cohérent
-  
+
   end: EndCondition[];             // concerne rules : fin auto (la fin manuelle est tjrs possible), savoir quand s'arrêter
   finalFields: Field[];            // saisies demandées à la fin d'une partie
   ranking: Ranking;                // comment on désigne le vainqueur
@@ -51,7 +50,7 @@ export interface RoundPlan {
   /** live   : pas de manches, on ajuste les compteurs en direct (+1 / −1)
    *  rounds : la partie est découpée en manches saisies une par une
    *  Un jeu "en une manche" = rounds + fin après 1 manche. */
-  mode: 'live' | 'rounds';
+  mode: 'rounds';
   cardsPerRound?: string; // Nombre de cartes distribuées à la manche n
   dealer?: 'none' | 'rotate' | 'winner' | 'loser'; // Qui distribue : rotation, le gagnant ou le perdant de la manche précédente
 }
@@ -64,7 +63,7 @@ export interface Track {
   initial: NumOrParam;             // 0 pour des points, 20 pour des vies…
   min?: NumOrParam;
   max?: NumOrParam;
-  liveButtons?: number[]; // Boutons rapides en mode live, ex. [-1, 1, -5, 5]
+  //liveButtons?: number[]; // Boutons rapides en mode live, ex. [-1, 1, -5, 5]
 }
 
 // ─── Champs de saisie ────────────────────────────────────────────────
@@ -84,17 +83,19 @@ interface FieldBase {
   id: ID;
   label: string;
   phase?: FieldPhase;
-  optional?: boolean; // optional (true) : valider la manche sans le remplir (ex. bonus)
+  optional?: boolean; // facultatif (défaut false) : saisie absente tolérée ; pour exclusive, null autorisé
 }
 
 export type Field =
-  /** Nombre libre : points, plis, cartes restantes, bonus… */
+  /** Nombre libre : points, plis, cartes restantes, bonus… (min absent = 0) */
   | (FieldBase & { kind: 'number'; scope: FieldScope; min?: NumOrParam; max?: NumOrParam; default?: number })
   /** Case à cocher : « a dit Dutch »… */
   | (FieldBase & { kind: 'boolean'; scope: 'player' })
-  /** Un seul joueur/équipe désigné (ou personne si non requis) : bouton radio. */
-  | (FieldBase & { kind: 'exclusive'; required: boolean })
-  /** Classement de la manche : 1 = premier. labels donne des noms aux rangs. */
+  /** Un seul joueur/équipe désigné (ou personne si optional) : bouton radio. targetId absent, value = id ou null. */
+  | (FieldBase & { kind: 'exclusive' })
+  /** Classement de la manche : 1 = premier. labels donne des noms aux rangs.
+   *  allowTies (défaut false) : classement de compétition.
+   *  false → rangs 1..N exactement ; true → si le rang r apparaît c fois, le rang suivant vaut r + c. */
   | (FieldBase & { kind: 'rank'; labels?: string[]; allowTies?: boolean })
   /** Texte libre : filet de sécurité pour tout ce qui n'est pas prévu. */
   | (FieldBase & { kind: 'note'; scope: FieldScope });
@@ -115,17 +116,8 @@ export type ScoreSource =
   | { kind: 'field'; field: ID; multiplier?: number }
   | { kind: 'rankTable'; field: ID; points: NumOrParam[] }
   | { kind: 'exclusiveBonus'; field: ID; points: NumOrParam }
-  | { kind: 'custom'; scorerId: ID };      // dernier recours : fonction en code
-
-// ─── Contraintes ─────────────────────────────────────────────────────
-
-export interface Check {
-  id: ID;
-  label: string;                   // message montré si la contrainte échoue
-  expr: string;                    // formule qui doit être vraie
-  phase: FieldPhase;
-  severity: 'error' | 'warning';   // error bloque, warning avertit
-}
+  | { kind: 'maxField'; field: ID }        // +1 au seul joueur ayant le maximum du champ number
+  | { kind: 'booleanBonus'; field: ID };   // +1 au seul joueur à true sur le champ boolean
 
 // ─── Fin ─────────────────────────────────────
 
@@ -161,8 +153,9 @@ export interface Player {
 
 export interface Match {
   id: ID;
-  // sheetId: ID;
-  // sheetSnapshot: Game; // Copie figée de la fiche au lancement
+  schemaVersion: number;           // version du schéma persisté
+  gameId: ID;
+  gameSnapshot: Game;              // copie figée de la fiche au lancement
   params: Record<ID, ParamValue>;
   players: Player[];
   rounds: Round[];
@@ -187,8 +180,8 @@ export interface Round {
   endedAt?: string;
 }
 
-/** number → number, boolean → boolean, cards → string[], rank → number,
- *  exclusive → string | null (targetId absent), note → string */
+/** number → number, boolean → boolean, rank → number,
+ *  exclusive → string | null (id joueur, targetId absent), note → string */
 export type FieldValue = number | boolean | string | string[] | null;
 
 export interface Entry { // ancien RoundInput
@@ -208,8 +201,6 @@ export type GameEvent = { id: ID; at: string; round?: number } & (
 export interface ComputedState {
   totals: Record<ID, Record<ID, number>>;     // joueur/équipe → compteur → valeur
   history: Record<ID, Record<ID, number[]>>;  // valeur après chaque manche
-  eliminated: ID[];
+  eliminated: ID[];                           // ordre des événements (ré-élimination en fin)
   ranking: { targetId: ID; position: number }[];
-  finished: boolean;
-  checkFailures: { round: number; checkId: ID; severity: 'error' | 'warning' }[];
 }

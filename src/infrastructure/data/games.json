@@ -71,15 +71,6 @@
           }
         ]
       },
-      "checks": [
-        {
-          "id": "regle-or-donneur",
-          "label": "La somme des annonces ne doit pas égaler le nombre de plis de la manche.",
-          "expr": "all.annonce != round.cards",
-          "phase": "before",
-          "severity": "warning"
-        }
-      ],
       "end": [
         {
           "kind": "lastStanding"
@@ -116,7 +107,6 @@
           "label": "Gagnant du tas / de la manche",
           "kind": "exclusive",
           "phase": "after",
-          "required": false,
           "optional": true
         },
         {
@@ -131,7 +121,6 @@
       "scoring": {
         "kind": "none"
       },
-      "checks": [],
       "end": [
         {
           "kind": "lastStanding"
@@ -198,15 +187,6 @@
           }
         ]
       },
-      "checks": [
-        {
-          "id": "total-manche-250",
-          "label": "Le total des points de la manche vaut généralement 250 (210 Payoo + 40 Papayoo).",
-          "expr": "all.pointsManche == 250",
-          "phase": "after",
-          "severity": "warning"
-        }
-      ],
       "end": [
         {
           "kind": "roundCount",
@@ -280,7 +260,6 @@
           }
         ]
       },
-      "checks": [],
       "end": [
         {
           "kind": "roundCount",
@@ -326,7 +305,8 @@
           "label": "Smiles gagnés ou perdus sur la manche",
           "kind": "number",
           "scope": "player",
-          "phase": "after"
+          "phase": "after",
+          "min": 0
         }
       ],
       "scoring": {
@@ -343,7 +323,6 @@
           }
         ]
       },
-      "checks": [],
       "end": [],
       "finalFields": [],
       "ranking": {
@@ -441,37 +420,36 @@
             "track": "points",
             "op": "add",
             "from": {
-              "kind": "custom",
-              "scorerId": "scopa-majorite-cartes"
+              "kind": "maxField",
+              "field": "cartesRamassees"
             }
           },
           {
             "track": "points",
             "op": "add",
             "from": {
-              "kind": "custom",
-              "scorerId": "scopa-majorite-denari"
+              "kind": "maxField",
+              "field": "denariRamasses"
             }
           },
           {
             "track": "points",
             "op": "add",
             "from": {
-              "kind": "custom",
-              "scorerId": "scopa-sette-bello"
+              "kind": "booleanBonus",
+              "field": "setteBello"
             }
           },
           {
             "track": "points",
             "op": "add",
             "from": {
-              "kind": "custom",
-              "scorerId": "scopa-primiera"
+              "kind": "booleanBonus",
+              "field": "meilleurePrimiera"
             }
           }
         ]
       },
-      "checks": [],
       "end": [
         {
           "kind": "trackThreshold",
