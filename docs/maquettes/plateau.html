@@ -1,0 +1,1425 @@
+<!doctype html>
+<!--
+  MAQUETTE JETABLE — direction « plateau »
+  Fichier HTML autonome, sans lien avec l'application React.
+  À ouvrir dans un navigateur, puis à supprimer si la direction ne convient pas.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atout — maquette « plateau » (jetable)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #1d1b24;
+        --ink-soft: #37333f;
+        --cream: #faf4e6;
+        --cream-2: #efe6d2;
+        --white: #fffdf7;
+        --coral: #ff8a7a;
+        --sun: #f5cc5b;
+        --teal: #5cc9bb;
+        --lilac: #b9a4f2;
+        --blue: #8aa9f8;
+        --orange: #f6a15c;
+        --muted: #6c6575;
+        --line: rgba(29, 27, 36, 0.14);
+        --font-display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+        --font-sans: 'DM Sans', system-ui, sans-serif;
+        --font-mono: 'DM Mono', ui-monospace, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: #f4eee2;
+        font-family: var(--font-sans);
+        background-color: #21192f;
+        background-image:
+          radial-gradient(rgba(250, 244, 230, 0.12) 1px, transparent 1.4px),
+          radial-gradient(900px 600px at 50% -10%, rgba(185, 164, 242, 0.18), transparent 65%);
+        background-size:
+          22px 22px,
+          auto;
+      }
+
+      .showcase {
+        max-width: 1340px;
+        margin: 0 auto;
+        padding: 48px 28px 72px;
+      }
+
+      .showcase__intro {
+        max-width: 760px;
+        margin: 0 auto 42px;
+        text-align: center;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1.5px solid rgba(250, 244, 230, 0.28);
+        border-radius: 999px;
+        color: var(--sun);
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .kicker i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--coral);
+      }
+
+      .showcase__intro h1 {
+        margin: 16px 0 12px;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 58px;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        color: var(--cream);
+      }
+
+      .showcase__intro h1 em {
+        font-style: normal;
+        color: var(--sun);
+      }
+
+      .showcase__intro p {
+        margin: 0;
+        color: #cfc7da;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .phones {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 36px;
+      }
+
+      .phone-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .phone-label {
+        color: #bdb2cf;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .phone {
+        position: relative;
+        width: 390px;
+        height: 800px;
+        padding: 10px;
+        border-radius: 44px;
+        background: linear-gradient(145deg, #322b3d, #14111b);
+        box-shadow:
+          0 30px 70px rgba(0, 0, 0, 0.45),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+      }
+
+      .screen {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 35px;
+        background: var(--cream);
+        color: var(--ink);
+      }
+
+      .screen__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        padding: 22px 20px 16px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .screen__body::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* ── Éléments partagés ─────────────────────────────────── */
+
+      .top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 23px;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+
+      .brand__mark {
+        display: grid;
+        grid-template-columns: repeat(2, 7px);
+        gap: 3px;
+        padding: 5px;
+        border: 2px solid var(--ink);
+        border-radius: 9px;
+        background: var(--white);
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .brand__mark i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+
+      .brand__mark i:nth-child(1) {
+        background: var(--coral);
+      }
+      .brand__mark i:nth-child(2) {
+        background: var(--sun);
+      }
+      .brand__mark i:nth-child(3) {
+        background: var(--teal);
+      }
+      .brand__mark i:nth-child(4) {
+        background: var(--lilac);
+      }
+
+      .avatar {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--coral);
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 16px;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0;
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--coral);
+      }
+
+      .eyebrow--plain::before {
+        display: none;
+      }
+
+      .display-title {
+        margin: 5px 0 4px;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 38px;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 9px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+
+      .link {
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-decoration: none;
+        text-transform: uppercase;
+        border-bottom: 1.5px solid var(--ink);
+        padding-bottom: 1px;
+      }
+
+      .token {
+        display: inline-grid;
+        flex: none;
+        width: 22px;
+        height: 22px;
+        place-items: center;
+        border: 1.8px solid var(--ink);
+        border-radius: 50%;
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 9px;
+        line-height: 1;
+      }
+
+      .token--coral {
+        background: var(--coral);
+      }
+      .token--sun {
+        background: var(--sun);
+      }
+      .token--teal {
+        background: var(--teal);
+      }
+      .token--lilac {
+        background: var(--lilac);
+      }
+      .token--blue {
+        background: var(--blue);
+      }
+
+      .tokens {
+        display: flex;
+      }
+
+      .tokens .token + .token {
+        margin-left: -6px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 15px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        background: var(--ink);
+        color: var(--cream);
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 12.5px;
+        line-height: 1;
+        box-shadow: 3px 3px 0 rgba(29, 27, 36, 0.3);
+      }
+
+      .btn--block {
+        width: 100%;
+        padding: 14px 16px;
+        background: var(--sun);
+        color: var(--ink);
+        font-size: 14.5px;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      /* ── Boîtes de jeu ─────────────────────────────────────── */
+
+      .box {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--box-color, var(--coral));
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .box__art {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        height: 60px;
+        padding: 8px 10px;
+      }
+
+      .box__badge {
+        padding: 3px 6px;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        background: var(--cream);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .box__icon {
+        width: 34px;
+        height: 34px;
+        color: var(--ink);
+      }
+
+      .box__label {
+        padding: 7px 10px 8px;
+        border-top: 2px solid var(--ink);
+        background: var(--white);
+      }
+
+      .box__title {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1.05;
+        letter-spacing: -0.01em;
+      }
+
+      .box__meta {
+        margin-top: 2px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .box--sm .box__art {
+        height: 44px;
+        padding: 7px 8px;
+      }
+
+      .box--sm .box__icon {
+        width: 26px;
+        height: 26px;
+      }
+
+      .box--sm .box__badge {
+        display: none;
+      }
+
+      .box--sm .box__label {
+        padding: 6px 8px 7px;
+      }
+
+      .box--sm .box__title {
+        font-size: 14px;
+      }
+
+      .box--sm .box__meta {
+        font-size: 8px;
+      }
+
+      .game-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      /* ── Accueil ───────────────────────────────────────────── */
+
+      .home-title {
+        margin: 4px 0 3px;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 37px;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+      }
+
+      .active-box {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px 15px;
+        border: 2px solid var(--ink);
+        border-radius: 18px;
+        background: var(--coral);
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+
+      .active-box__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        background: var(--cream);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .pill i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+
+      .active-box__round {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .active-box__middle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .active-box__middle h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 33px;
+        line-height: 0.9;
+        letter-spacing: -0.03em;
+      }
+
+      .active-box__middle p {
+        margin: 4px 0 0;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+
+      .active-box__mono {
+        display: grid;
+        flex: none;
+        width: 50px;
+        height: 50px;
+        place-items: center;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--cream);
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 25px;
+        transform: rotate(-5deg);
+      }
+
+      .active-box__bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .active-box__bottom .btn {
+        box-shadow: 2px 2px 0 rgba(29, 27, 36, 0.35);
+      }
+
+      /* ── Étagère ───────────────────────────────────────────── */
+
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 42px;
+        padding: 0 12px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        background: var(--white);
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .search svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        color: var(--ink);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+
+      .chip {
+        padding: 6px 8px;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .chip--active {
+        background: var(--ink);
+        color: var(--cream);
+      }
+
+      .shelves {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .shelf-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: end;
+        gap: 12px;
+      }
+
+      .shelf {
+        height: 5px;
+        margin: 3px 1px 9px;
+        border-radius: 999px;
+        background: var(--ink);
+        box-shadow: 0 2px 0 rgba(29, 27, 36, 0.22);
+      }
+
+      .shelf-row .box {
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+      }
+
+      /* ── Feuille de score ──────────────────────────────────── */
+
+      .round-btn {
+        display: grid;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--white);
+        color: var(--ink);
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .round-btn svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .top-center {
+        text-align: center;
+      }
+
+      .top-center .eyebrow {
+        justify-content: center;
+        font-size: 8.5px;
+      }
+
+      .top-center .game-name {
+        margin-top: 1px;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.1;
+      }
+
+      .match-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .match-heading h1 {
+        margin: 5px 0 0;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 38px;
+        line-height: 0.9;
+        letter-spacing: -0.03em;
+      }
+
+      .round-count {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 9px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
+        background: var(--sun);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        background: var(--teal);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .status-pill i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+
+      .segmented {
+        display: flex;
+        gap: 3px;
+        padding: 4px;
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        background: var(--cream-2);
+      }
+
+      .segmented span {
+        flex: 1;
+        padding: 7px 4px;
+        border-radius: 999px;
+        color: var(--ink-soft);
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .segmented .is-active {
+        background: var(--ink);
+        color: var(--cream);
+      }
+
+      .card {
+        padding: 12px 14px;
+        border: 2px solid var(--ink);
+        border-radius: 16px;
+        background: var(--white);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .score-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+      }
+
+      .score-table th {
+        padding: 0 0 6px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-align: right;
+        text-transform: uppercase;
+      }
+
+      .score-table th:first-child,
+      .score-table td:first-child {
+        text-align: left;
+      }
+
+      .score-table td {
+        padding: 6px 0;
+        border-top: 1.5px solid var(--line);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        text-align: right;
+      }
+
+      .player-cell {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .total-chip {
+        display: inline-block;
+        min-width: 30px;
+        padding: 3px 6px;
+        border: 1.5px solid var(--ink);
+        border-radius: 8px;
+        background: var(--cream-2);
+        font-weight: 500;
+        text-align: center;
+      }
+
+      .is-leader .total-chip {
+        background: var(--sun);
+      }
+
+      .entry-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .entry-card__label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .entries {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px 11px;
+      }
+
+      .entry {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .entry label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .entry label .token {
+        width: 18px;
+        height: 18px;
+        font-size: 7.5px;
+      }
+
+      .entry input {
+        width: 100%;
+        height: 38px;
+        padding: 0 10px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
+        outline: none;
+        background: var(--cream-2);
+        color: var(--ink);
+        font: 500 17px/1 var(--font-mono);
+      }
+
+      .entry input::placeholder {
+        color: rgba(29, 27, 36, 0.3);
+      }
+
+      .sheet-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .text-link {
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-align: center;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+
+      /* ── Navigation basse ──────────────────────────────────── */
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        padding: 9px 10px 11px;
+        border-top: 2px solid var(--ink);
+        background: var(--cream-2);
+      }
+
+      .nav__item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 0 5px;
+        border-radius: 12px;
+        color: var(--ink-soft);
+        font-size: 10px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .nav__item svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .nav__item--active {
+        background: var(--ink);
+        color: var(--cream);
+      }
+
+      /* ── Notes & palette ───────────────────────────────────── */
+
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        max-width: 1120px;
+        margin: 54px auto 0;
+      }
+
+      .note {
+        padding: 20px;
+        border: 1.5px solid rgba(250, 244, 230, 0.14);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .note__num {
+        color: var(--sun);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+      }
+
+      .note h3 {
+        margin: 8px 0 6px;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 21px;
+        letter-spacing: -0.01em;
+        color: var(--cream);
+      }
+
+      .note p {
+        margin: 0;
+        color: #c4bbd2;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 14px;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px 4px 5px;
+        border: 1px solid rgba(250, 244, 230, 0.16);
+        border-radius: 999px;
+        color: #c9c0d7;
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+      }
+
+      .swatch i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(250, 244, 230, 0.35);
+      }
+
+      @media (max-width: 1300px) {
+        .notes {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 460px) {
+        .showcase {
+          padding: 32px 12px 48px;
+        }
+
+        .showcase__intro h1 {
+          font-size: 42px;
+        }
+
+        .phone {
+          transform: scale(0.88);
+          transform-origin: top center;
+          margin-bottom: -90px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="showcase">
+      <header class="showcase__intro">
+        <div class="kicker"><i></i>Maquette jetable · direction « plateau »</div>
+        <h1>Le plateau, pas le <em>carnet</em>.</h1>
+        <p>
+          Une identité de jeu de société moderne : des boîtes colorées sur une étagère,
+          des jetons pour les joueurs, des chiffres francs. Cartes, dés, plateau,
+          ambiance ou vidéo : chaque jeu a sa boîte et son emblème, sans famille imposée.
+        </p>
+      </header>
+
+      <div class="phones">
+        <!-- ── Écran 1 : Accueil ─────────────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Accueil</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div class="top-row">
+                  <div class="brand">
+                    <span class="brand__mark"><i></i><i></i><i></i><i></i></span>
+                    <span>Atout</span>
+                  </div>
+                  <div class="avatar">A</div>
+                </div>
+
+                <div>
+                  <p class="eyebrow">La table du soir</p>
+                  <h1 class="home-title">À vous de jouer</h1>
+                  <p class="subtitle">Comptez moins. Jouez davantage.</p>
+                </div>
+
+                <section>
+                  <div class="section-head">
+                    <h2>Partie en cours</h2>
+                    <a class="link" href="#">Tout voir</a>
+                  </div>
+                  <article class="active-box">
+                    <div class="active-box__top">
+                      <span class="pill"><i></i>En cours</span>
+                      <span class="active-box__round">Manche 3 / 10</span>
+                    </div>
+                    <div class="active-box__middle">
+                      <div>
+                        <h2>Papayoo</h2>
+                        <p>4 joueurs · Camille, Alex, Léa, Sam</p>
+                      </div>
+                      <span class="active-box__mono">P</span>
+                    </div>
+                    <div class="active-box__bottom">
+                      <div class="tokens" aria-label="4 joueurs">
+                        <span class="token token--sun">C</span>
+                        <span class="token token--teal">A</span>
+                        <span class="token token--lilac">L</span>
+                        <span class="token token--blue">S</span>
+                      </div>
+                      <span class="btn">Reprendre →</span>
+                    </div>
+                  </article>
+                </section>
+
+                <section>
+                  <div class="section-head">
+                    <h2>Sortis récemment</h2>
+                    <a class="link" href="#">L’étagère</a>
+                  </div>
+                  <div class="game-grid">
+                    <article class="box box--sm" style="--box-color: var(--sun)">
+                      <div class="box__art">
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Yam’s</div>
+                        <div class="box__meta">2–8 joueurs</div>
+                      </div>
+                    </article>
+                    <article class="box box--sm" style="--box-color: var(--teal)">
+                      <div class="box__art">
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a2.4 2.4 0 0 1 2.3 3.1l2.5 4a1.6 1.6 0 0 1-.7 2.2l-1.6.7V18a1.4 1.4 0 0 1-1.4 1.4h-2.2A1.4 1.4 0 0 1 9.5 18v-5l-1.6-.7a1.6 1.6 0 0 1-.7-2.2l2.5-4A2.4 2.4 0 0 1 12 3z"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Catan</div>
+                        <div class="box__meta">3–4 joueurs</div>
+                      </div>
+                    </article>
+                    <article class="box box--sm" style="--box-color: var(--lilac)">
+                      <div class="box__art">
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 14c1 2 2.2 2.8 3.5 2.8s2.5-.8 3.5-2.8"/><circle cx="9.2" cy="10" r=".7" fill="currentColor"/><circle cx="14.8" cy="10" r=".7" fill="currentColor"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Smile Life</div>
+                        <div class="box__meta">3–6 joueurs</div>
+                      </div>
+                    </article>
+                    <article class="box box--sm" style="--box-color: var(--blue)">
+                      <div class="box__art">
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l.9 4.6a2.4 2.4 0 0 1-4.2 2l-1.7-2.1H8.1l-1.7 2.1a2.4 2.4 0 0 1-4.2-2l.9-4.6A4 4 0 0 1 7 8z"/><path d="M8.5 10.8v3.4M6.8 12.5h3.4"/><circle cx="15.2" cy="11.6" r=".8" fill="currentColor" stroke="none"/><circle cx="17" cy="13.4" r=".8" fill="currentColor" stroke="none"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Mario Kart</div>
+                        <div class="box__meta">2–4 joueurs</div>
+                      </div>
+                    </article>
+                  </div>
+                </section>
+              </div>
+
+              <nav class="nav" aria-label="Navigation principale">
+                <a class="nav__item nav__item--active" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
+                  Accueil
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+                  Étagère
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Parties
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+                  Profil
+                </a>
+              </nav>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Écran 2 : Étagère ─────────────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Étagère</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div>
+                  <p class="eyebrow">6 boîtes sur l’étagère</p>
+                  <h1 class="display-title">L’étagère</h1>
+                  <p class="subtitle">Choisissez la boîte de ce soir.</p>
+                </div>
+
+                <div class="search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  Rechercher un jeu…
+                </div>
+
+                <div class="chips">
+                  <span class="chip chip--active">Tous</span>
+                  <span class="chip">Cartes</span>
+                  <span class="chip">Dés</span>
+                  <span class="chip">Plateau</span>
+                  <span class="chip">Ambiance</span>
+                  <span class="chip">Vidéo</span>
+                </div>
+
+                <div class="shelves">
+                  <div class="shelf-row">
+                    <article class="box" style="--box-color: var(--coral)">
+                      <div class="box__art">
+                        <span class="box__badge">Cartes</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Papayoo</div>
+                        <div class="box__meta">3–8 joueurs · Points</div>
+                      </div>
+                    </article>
+                    <article class="box" style="--box-color: var(--sun)">
+                      <div class="box__art">
+                        <span class="box__badge">Dés</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Yam’s</div>
+                        <div class="box__meta">2–8 joueurs · Feuille</div>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="shelf"></div>
+
+                  <div class="shelf-row">
+                    <article class="box" style="--box-color: var(--teal)">
+                      <div class="box__art">
+                        <span class="box__badge">Plateau</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a2.4 2.4 0 0 1 2.3 3.1l2.5 4a1.6 1.6 0 0 1-.7 2.2l-1.6.7V18a1.4 1.4 0 0 1-1.4 1.4h-2.2A1.4 1.4 0 0 1 9.5 18v-5l-1.6-.7a1.6 1.6 0 0 1-.7-2.2l2.5-4A2.4 2.4 0 0 1 12 3z"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Catan</div>
+                        <div class="box__meta">3–4 joueurs · Objectifs</div>
+                      </div>
+                    </article>
+                    <article class="box" style="--box-color: var(--lilac)">
+                      <div class="box__art">
+                        <span class="box__badge">Cartes</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 14c1 2 2.2 2.8 3.5 2.8s2.5-.8 3.5-2.8"/><circle cx="9.2" cy="10" r=".7" fill="currentColor"/><circle cx="14.8" cy="10" r=".7" fill="currentColor"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Smile Life</div>
+                        <div class="box__meta">3–6 joueurs · Ambiance</div>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="shelf"></div>
+
+                  <div class="shelf-row">
+                    <article class="box" style="--box-color: var(--blue)">
+                      <div class="box__art">
+                        <span class="box__badge">Vidéo</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 3.1l.9 4.6a2.4 2.4 0 0 1-4.2 2l-1.7-2.1H8.1l-1.7 2.1a2.4 2.4 0 0 1-4.2-2l.9-4.6A4 4 0 0 1 7 8z"/><path d="M8.5 10.8v3.4M6.8 12.5h3.4"/><circle cx="15.2" cy="11.6" r=".8" fill="currentColor" stroke="none"/><circle cx="17" cy="13.4" r=".8" fill="currentColor" stroke="none"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">Mario Kart</div>
+                        <div class="box__meta">2–4 joueurs · Courses</div>
+                      </div>
+                    </article>
+                    <article class="box" style="--box-color: var(--orange)">
+                      <div class="box__art">
+                        <span class="box__badge">Ambiance</span>
+                        <svg class="box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg>
+                      </div>
+                      <div class="box__label">
+                        <div class="box__title">TTMC</div>
+                        <div class="box__meta">2–12 joueurs · Quiz</div>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="shelf"></div>
+                </div>
+              </div>
+
+              <nav class="nav" aria-label="Navigation principale">
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
+                  Accueil
+                </a>
+                <a class="nav__item nav__item--active" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+                  Étagère
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Parties
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+                  Profil
+                </a>
+              </nav>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Écran 3 : Score ───────────────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Score</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div class="top-row">
+                  <span class="round-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                  </span>
+                  <div class="top-center">
+                    <p class="eyebrow eyebrow--plain">Papayoo · 4 joueurs</p>
+                    <div class="game-name">Table du soir</div>
+                  </div>
+                  <span class="round-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></svg>
+                  </span>
+                </div>
+
+                <div class="match-heading">
+                  <div>
+                    <span class="status-pill"><i></i>En cours</span>
+                    <h1>Manche 3</h1>
+                  </div>
+                  <span class="round-count">3 / 10</span>
+                </div>
+
+                <div class="segmented" role="tablist">
+                  <span class="is-active" role="tab" aria-selected="true">Saisie</span>
+                  <span role="tab" aria-selected="false">Historique</span>
+                  <span role="tab" aria-selected="false">Scores</span>
+                </div>
+
+                <div class="card">
+                  <table class="score-table">
+                    <thead>
+                      <tr>
+                        <th>Joueur</th>
+                        <th>M1</th>
+                        <th>M2</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="is-leader">
+                        <td>
+                          <span class="player-cell"><span class="token token--coral">C</span>Camille</span>
+                        </td>
+                        <td>12</td>
+                        <td>8</td>
+                        <td><span class="total-chip">20</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="player-cell"><span class="token token--teal">A</span>Alex</span>
+                        </td>
+                        <td>4</td>
+                        <td>15</td>
+                        <td><span class="total-chip">19</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="player-cell"><span class="token token--lilac">L</span>Léa</span>
+                        </td>
+                        <td>7</td>
+                        <td>11</td>
+                        <td><span class="total-chip">18</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="player-cell"><span class="token token--blue">S</span>Sam</span>
+                        </td>
+                        <td>9</td>
+                        <td>6</td>
+                        <td><span class="total-chip">15</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="card entry-card">
+                  <div class="entry-card__label">
+                    <span>Points de la manche 3</span>
+                    <span>Manche</span>
+                  </div>
+                  <div class="entries">
+                    <div class="entry">
+                      <label for="c-camille"><span class="token token--coral">C</span>Camille</label>
+                      <input id="c-camille" type="number" placeholder="0" inputmode="numeric" />
+                    </div>
+                    <div class="entry">
+                      <label for="c-alex"><span class="token token--teal">A</span>Alex</label>
+                      <input id="c-alex" type="number" placeholder="0" inputmode="numeric" />
+                    </div>
+                    <div class="entry">
+                      <label for="c-lea"><span class="token token--lilac">L</span>Léa</label>
+                      <input id="c-lea" type="number" placeholder="0" inputmode="numeric" />
+                    </div>
+                    <div class="entry">
+                      <label for="c-sam"><span class="token token--blue">S</span>Sam</label>
+                      <input id="c-sam" type="number" placeholder="0" inputmode="numeric" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sheet-actions">
+                  <span class="btn btn--block">Valider la manche</span>
+                  <a class="text-link" href="#">+ Ajouter un événement</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="notes">
+        <article class="note">
+          <span class="note__num">01</span>
+          <h3>Des boîtes pour tous les jeux</h3>
+          <p>
+            Cartes, dés, plateau, ambiance ou vidéo : chaque jeu a sa boîte colorée et
+            son emblème propre. Aucun symbole de carte imposé, aucun carrousel.
+          </p>
+        </article>
+        <article class="note">
+          <span class="note__num">02</span>
+          <h3>Des jetons pour les joueurs</h3>
+          <p>
+            Les joueurs sont des jetons colorés, pas des cartes. La même pastille suit le
+            joueur de la reprise de partie jusqu’à la feuille de score.
+          </p>
+        </article>
+        <article class="note">
+          <span class="note__num">03</span>
+          <h3>Structure standard, surface ludique</h3>
+          <p>
+            Listes, onglets et formulaires restent classiques et lisibles. Le jeu est dans
+            les formes, les couleurs et les boîtes — jamais dans des interactions 3D.
+          </p>
+          <div class="palette">
+            <span class="swatch"><i style="background: #ff8a7a"></i>coral</span>
+            <span class="swatch"><i style="background: #f5cc5b"></i>soleil</span>
+            <span class="swatch"><i style="background: #5cc9bb"></i>menthe</span>
+            <span class="swatch"><i style="background: #b9a4f2"></i>lilas</span>
+            <span class="swatch"><i style="background: #8aa9f8"></i>ciel</span>
+            <span class="swatch"><i style="background: #f6a15c"></i>orange</span>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,1325 @@
+<!doctype html>
+<!--
+  MAQUETTE JETABLE — direction « carnet de table »
+  Fichier HTML autonome, sans lien avec l'application React.
+  À ouvrir dans un navigateur, puis à supprimer si la direction ne convient pas.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atout — maquette « carnet de table » (jetable)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --felt-900: #0b2f25;
+        --felt-700: #174d3a;
+        --ivory-50: #f8f1df;
+        --ivory-100: #eee4cf;
+        --paper: #fdf8ec;
+        --ink: #15251f;
+        --muted: #5f6559;
+        --line: #837c6f;
+        --line-soft: rgba(21, 37, 31, 0.14);
+        --red: #a83232;
+        --gold: #b98a3d;
+        --gold-ink: #7a5a24;
+        --font-sans: 'DM Sans', system-ui, sans-serif;
+        --font-serif: 'Instrument Serif', Georgia, serif;
+        --font-symbols: 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
+        --phone-w: 390px;
+        --phone-h: 800px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: #f4efe3;
+        font-family: var(--font-sans);
+        background:
+          radial-gradient(1200px 700px at 50% -10%, rgba(255, 255, 255, 0.07), transparent 60%),
+          repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 4px),
+          var(--felt-900);
+      }
+
+      .showcase {
+        max-width: 1340px;
+        margin: 0 auto;
+        padding: 48px 28px 72px;
+      }
+
+      .showcase__intro {
+        max-width: 720px;
+        margin: 0 auto 42px;
+        text-align: center;
+      }
+
+      .kicker {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      .showcase__intro h1 {
+        margin: 10px 0 12px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 50px;
+        line-height: 1;
+        color: var(--ivory-50);
+      }
+
+      .showcase__intro p {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #c9d2c8;
+      }
+
+      .phones {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 36px;
+      }
+
+      .phone-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .phone-label {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #aebcaf;
+      }
+
+      .phone {
+        position: relative;
+        width: var(--phone-w);
+        height: var(--phone-h);
+        padding: 10px;
+        border-radius: 42px;
+        background: linear-gradient(145deg, #1d3b30, #071c15);
+        box-shadow:
+          0 30px 70px rgba(0, 0, 0, 0.42),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+
+      .screen {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 33px;
+        background: var(--ivory-50);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px rgba(21, 37, 31, 0.08);
+      }
+
+      .screen__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        padding: 24px 20px 14px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .screen__body::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* ── Typo & éléments communs ───────────────────────────── */
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-serif);
+        font-size: 23px;
+        line-height: 1;
+      }
+
+      .brand__mark {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        place-items: center;
+        border: 1px solid var(--line-soft);
+        border-radius: 50%;
+        background: var(--paper);
+        color: var(--red);
+        font-family: var(--font-symbols);
+        font-size: 14px;
+      }
+
+      .avatar {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--ivory-50);
+        font-family: var(--font-serif);
+        font-size: 17px;
+      }
+
+      .eyebrow {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+
+      .eyebrow--gold {
+        color: var(--gold-ink);
+      }
+
+      .page-title {
+        margin: 6px 0;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 38px;
+        line-height: 1;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 21px;
+      }
+
+      .link {
+        padding-bottom: 1px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        text-decoration: none;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 16px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--ivory-50);
+        font: 600 12.5px/1 var(--font-sans);
+      }
+
+      .btn--sm {
+        padding: 9px 14px;
+        font-size: 12px;
+      }
+
+      .btn--block {
+        width: 100%;
+        padding: 14px 16px;
+        font-size: 13px;
+      }
+
+      .emblem {
+        display: grid;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        background: var(--ivory-50);
+        color: var(--red);
+        font-family: var(--font-symbols);
+        font-size: 19px;
+      }
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 8px 8px 12px;
+        border-top: 1px solid var(--line-soft);
+        background: var(--ivory-100);
+      }
+
+      .nav__item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 0;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .nav__item svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .nav__item--active {
+        color: var(--red);
+      }
+
+      .nav__item--active::before {
+        content: '';
+        position: absolute;
+        top: -9px;
+        width: 22px;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: var(--red);
+      }
+
+      /* ── Accueil ───────────────────────────────────────────── */
+
+      .home-title {
+        margin: 5px 0 3px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 36px;
+        line-height: 1;
+      }
+
+      .resume {
+        position: relative;
+        overflow: hidden;
+        padding: 15px 16px 15px 20px;
+        border: 1px solid var(--line-soft);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 8px 20px rgba(21, 37, 31, 0.06);
+      }
+
+      .resume::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 5px;
+        background: var(--red);
+      }
+
+      .resume__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .resume__title {
+        margin: 4px 0 2px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 26px;
+        line-height: 1.05;
+      }
+
+      .resume__meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .resume__bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+      }
+
+      .rounds {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .rounds__dots {
+        display: flex;
+        gap: 4px;
+      }
+
+      .rounds__dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--line-soft);
+      }
+
+      .rounds__dots span.is-done {
+        background: var(--red);
+      }
+
+      .rounds__label {
+        margin-left: 4px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .game-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .game-tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 104px;
+        overflow: hidden;
+        padding: 11px 12px;
+        border: 1px solid var(--line-soft);
+        border-radius: 16px;
+        background: var(--paper);
+        box-shadow: 0 4px 12px rgba(21, 37, 31, 0.04);
+      }
+
+      .game-tile__watermark {
+        position: absolute;
+        right: -4px;
+        bottom: -18px;
+        color: var(--ink);
+        font-family: var(--font-symbols);
+        font-size: 84px;
+        line-height: 1;
+        opacity: 0.06;
+        pointer-events: none;
+      }
+
+      .game-tile .emblem {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+      }
+
+      .game-tile__name {
+        margin: 7px 0 1px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 19px;
+        line-height: 1.05;
+      }
+
+      .game-tile__meta {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .game-tile__foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 6px;
+        color: var(--gold-ink);
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+
+      /* ── Bibliothèque ──────────────────────────────────────── */
+
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 46px;
+        padding: 0 14px;
+        border: 1px solid var(--line-soft);
+        border-radius: 14px;
+        background: var(--paper);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .search svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+      }
+
+      .filters {
+        display: flex;
+        gap: 8px;
+      }
+
+      .chip {
+        padding: 7px 12px;
+        border: 1px solid var(--line-soft);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+
+      .chip--active {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--ivory-50);
+      }
+
+      .index-list {
+        overflow: hidden;
+        border: 1px solid var(--line-soft);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 8px 20px rgba(21, 37, 31, 0.05);
+      }
+
+      .index-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .index-row:last-child {
+        border-bottom: 0;
+      }
+
+      .index-row__num {
+        width: 16px;
+        color: var(--gold-ink);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+
+      .index-row__emblem {
+        display: grid;
+        flex: none;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        background: var(--ivory-50);
+        color: var(--red);
+        font-family: var(--font-symbols);
+        font-size: 16px;
+      }
+
+      .index-row__main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .index-row__name {
+        font-family: var(--font-serif);
+        font-size: 19px;
+        line-height: 1.1;
+      }
+
+      .index-row__desc {
+        margin-top: 2px;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .index-row__side {
+        color: var(--muted);
+        font-size: 11px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      /* ── Feuille de score ──────────────────────────────────── */
+
+      .match-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .icon-btn {
+        display: grid;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 1px solid var(--line-soft);
+        border-radius: 50%;
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .icon-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .match-top__center {
+        text-align: center;
+      }
+
+      .match-name {
+        margin-top: 2px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .match-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .status-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--red);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .status-dot::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+
+      .match-heading h1 {
+        margin: 4px 0 0;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 38px;
+        line-height: 0.95;
+      }
+
+      .page-stamp {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 1.5px solid var(--gold);
+        border-radius: 50%;
+        color: var(--gold-ink);
+        font-size: 7.5px;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        text-transform: uppercase;
+        transform: rotate(-6deg);
+      }
+
+      .page-stamp strong {
+        font-family: var(--font-serif);
+        font-size: 17px;
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+
+      .match-panel {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 0 4px;
+      }
+
+      .tab {
+        padding: 10px 14px 9px;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .tab--active {
+        position: relative;
+        z-index: 1;
+        border-color: var(--line-soft);
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .sheet {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 13px;
+        overflow: hidden;
+        padding: 17px 18px 16px 27px;
+        border: 1px solid var(--line-soft);
+        border-radius: 0 16px 16px 16px;
+        background: var(--paper);
+        box-shadow: 0 8px 20px rgba(21, 37, 31, 0.05);
+      }
+
+      .sheet--ruled {
+        position: relative;
+      }
+
+      .sheet--ruled::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 15px;
+        width: 1px;
+        background: rgba(168, 50, 50, 0.35);
+      }
+
+      .sheet__title-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+
+      .sheet__title {
+        font-family: var(--font-serif);
+        font-size: 20px;
+      }
+
+      .sheet__note {
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .score-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      .score-table th {
+        padding: 0 0 6px;
+        color: var(--muted);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-align: right;
+        text-transform: uppercase;
+      }
+
+      .score-table td {
+        padding: 7px 0;
+        border-top: 1px solid var(--line-soft);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .score-table th:first-child,
+      .score-table td:first-child {
+        text-align: left;
+      }
+
+      .score-table td:first-child {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .score-table .total {
+        font-weight: 700;
+      }
+
+      .score-table tr.is-leader td:first-child::after {
+        content: ' •';
+        color: var(--red);
+      }
+
+      .entry-block {
+        padding-top: 12px;
+        border-top: 1px dashed var(--line-soft);
+      }
+
+      .entry-block__label {
+        margin-bottom: 8px;
+        color: var(--gold-ink);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .entries {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 16px;
+      }
+
+      .entry {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .entry label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .entry input {
+        width: 100%;
+        padding: 4px 2px 5px;
+        border: 0;
+        border-bottom: 1.5px solid var(--line);
+        outline: none;
+        background: transparent;
+        color: var(--ink);
+        font: 600 17px/1.2 var(--font-sans);
+      }
+
+      .entry input::placeholder {
+        color: rgba(21, 37, 31, 0.25);
+      }
+
+      .sheet__actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: auto;
+      }
+
+      .text-link {
+        color: var(--muted);
+        font-size: 11px;
+        text-align: center;
+        text-decoration: none;
+      }
+
+      /* ── Notes sous les maquettes ──────────────────────────── */
+
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        max-width: 1120px;
+        margin: 54px auto 0;
+      }
+
+      .note {
+        padding: 20px;
+        border: 1px solid rgba(248, 241, 223, 0.12);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .note__num {
+        color: var(--gold);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+      }
+
+      .note h3 {
+        margin: 8px 0 6px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 22px;
+        color: var(--ivory-50);
+      }
+
+      .note p {
+        margin: 0;
+        color: #bdc8be;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px 4px 5px;
+        border: 1px solid rgba(248, 241, 223, 0.14);
+        border-radius: 999px;
+        color: #c9d2c8;
+        font-size: 10.5px;
+      }
+
+      .swatch i {
+        display: inline-block;
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+
+      @media (max-width: 1300px) {
+        .notes {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 460px) {
+        .showcase {
+          padding: 32px 12px 48px;
+        }
+
+        .showcase h1 {
+          font-size: 38px;
+        }
+
+        .phone {
+          transform: scale(0.88);
+          transform-origin: top center;
+          margin-bottom: -90px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="showcase">
+      <header class="showcase__intro">
+        <div class="kicker">Maquette jetable · direction « carnet de table »</div>
+        <h1>Le carnet de table</h1>
+        <p>
+          L’application est un carnet de score posé sur le feutre. La structure reste
+          standard et lisible ; seuls la surface et les emblèmes racontent l’univers
+          du jeu. Cartes, dés, pions ou manettes ne changent que la vignette.
+        </p>
+      </header>
+
+      <div class="phones">
+        <!-- ── Écran 1 : Accueil ─────────────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Accueil</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div class="brand-row">
+                  <div class="brand">
+                    <span class="brand__mark">♠</span>
+                    <span>Atout</span>
+                  </div>
+                  <div class="avatar">A</div>
+                </div>
+
+                <div>
+                  <p class="eyebrow">Le carnet de la table</p>
+                  <h1 class="home-title">À vous de jouer</h1>
+                  <p class="subtitle">Comptez moins. Jouez davantage.</p>
+                </div>
+
+                <section>
+                  <div class="section-head">
+                    <h2>Parties en cours</h2>
+                    <a class="link" href="#">Tout voir</a>
+                  </div>
+                  <article class="resume">
+                    <div class="resume__top">
+                      <div>
+                        <p class="eyebrow eyebrow--gold">En cours</p>
+                        <div class="resume__title">Papayoo</div>
+                        <div class="resume__meta">Manche 3 · 4 joueurs · Camille, Alex…</div>
+                      </div>
+                      <span class="emblem">♦</span>
+                    </div>
+                    <div class="resume__bottom">
+                      <div class="rounds">
+                        <div class="rounds__dots">
+                          <span class="is-done"></span>
+                          <span class="is-done"></span>
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                        </div>
+                        <span class="rounds__label">3 / 10</span>
+                      </div>
+                      <span class="btn btn--sm">Reprendre</span>
+                    </div>
+                  </article>
+                </section>
+
+                <section>
+                  <div class="section-head">
+                    <h2>Jeux récents</h2>
+                    <a class="link" href="#">Bibliothèque</a>
+                  </div>
+                  <div class="game-grid">
+                    <article class="game-tile">
+                      <span class="game-tile__watermark">♦</span>
+                      <span class="emblem">♦</span>
+                      <div>
+                        <div class="game-tile__name">Papayoo</div>
+                        <div class="game-tile__meta">3–8 joueurs</div>
+                      </div>
+                      <div class="game-tile__foot">
+                        <span>Points</span><span>→</span>
+                      </div>
+                    </article>
+                    <article class="game-tile">
+                      <span class="game-tile__watermark">♠</span>
+                      <span class="emblem">♠</span>
+                      <div>
+                        <div class="game-tile__name">Président</div>
+                        <div class="game-tile__meta">3–6 joueurs</div>
+                      </div>
+                      <div class="game-tile__foot">
+                        <span>Rangs</span><span>→</span>
+                      </div>
+                    </article>
+                    <article class="game-tile">
+                      <span class="game-tile__watermark">♣</span>
+                      <span class="emblem">♣</span>
+                      <div>
+                        <div class="game-tile__name">Scopa</div>
+                        <div class="game-tile__meta">2–4 joueurs</div>
+                      </div>
+                      <div class="game-tile__foot">
+                        <span>Critères</span><span>→</span>
+                      </div>
+                    </article>
+                    <article class="game-tile">
+                      <span class="game-tile__watermark">♥</span>
+                      <span class="emblem">♥</span>
+                      <div>
+                        <div class="game-tile__name">Smile Life</div>
+                        <div class="game-tile__meta">2–6 joueurs</div>
+                      </div>
+                      <div class="game-tile__foot">
+                        <span>Ambiance</span><span>→</span>
+                      </div>
+                    </article>
+                  </div>
+                </section>
+              </div>
+
+              <nav class="nav" aria-label="Navigation principale">
+                <a class="nav__item nav__item--active" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
+                  Accueil
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v15H4zM14 5h6v15h-6z"/></svg>
+                  Jeux
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Parties
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+                  Profil
+                </a>
+              </nav>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Écran 2 : Bibliothèque ────────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Bibliothèque</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div>
+                  <p class="eyebrow">6 jeux au carnet</p>
+                  <h1 class="page-title">Bibliothèque</h1>
+                  <p class="subtitle">Trouvez le jeu parfait pour la table.</p>
+                </div>
+
+                <div class="search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  Rechercher un jeu…
+                </div>
+
+                <div class="filters">
+                  <span class="chip chip--active">Tous les effectifs</span>
+                  <span class="chip">2–4 joueurs</span>
+                  <span class="chip">Filtres</span>
+                </div>
+
+                <div class="index-list">
+                  <article class="index-row">
+                    <span class="index-row__num">01</span>
+                    <span class="index-row__emblem">♦</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Papayoo</div>
+                      <div class="index-row__desc">Le jeu où l’on fuit le papayoo</div>
+                    </div>
+                    <div class="index-row__side">3–8 joueurs</div>
+                  </article>
+                  <article class="index-row">
+                    <span class="index-row__num">02</span>
+                    <span class="index-row__emblem">♠</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Président</div>
+                      <div class="index-row__desc">Ancien, vice-président, trou du cul</div>
+                    </div>
+                    <div class="index-row__side">3–6 joueurs</div>
+                  </article>
+                  <article class="index-row">
+                    <span class="index-row__num">03</span>
+                    <span class="index-row__emblem">♣</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Scopa</div>
+                      <div class="index-row__desc">Piochez, capturez, marquez</div>
+                    </div>
+                    <div class="index-row__side">2–4 joueurs</div>
+                  </article>
+                  <article class="index-row">
+                    <span class="index-row__num">04</span>
+                    <span class="index-row__emblem">♥</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Smile Life</div>
+                      <div class="index-row__desc">Une vie bien remplie, en cartes</div>
+                    </div>
+                    <div class="index-row__side">3–6 joueurs</div>
+                  </article>
+                  <article class="index-row">
+                    <span class="index-row__num">05</span>
+                    <span class="index-row__emblem">♦</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Tarot africain</div>
+                      <div class="index-row__desc">Variante conviviale du tarot</div>
+                    </div>
+                    <div class="index-row__side">3–5 joueurs</div>
+                  </article>
+                  <article class="index-row">
+                    <span class="index-row__num">06</span>
+                    <span class="index-row__emblem">♠</span>
+                    <div class="index-row__main">
+                      <div class="index-row__name">Bataille corse</div>
+                      <div class="index-row__desc">Rapide, bruyante, sans pitié</div>
+                    </div>
+                    <div class="index-row__side">2–6 joueurs</div>
+                  </article>
+                </div>
+              </div>
+
+              <nav class="nav" aria-label="Navigation principale">
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
+                  Accueil
+                </a>
+                <a class="nav__item nav__item--active" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v15H4zM14 5h6v15h-6z"/></svg>
+                  Jeux
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Parties
+                </a>
+                <a class="nav__item" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+                  Profil
+                </a>
+              </nav>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Écran 3 : Feuille de score ────────────────────── -->
+        <div class="phone-col">
+          <div class="phone-label">Feuille de score</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="screen__body">
+                <div class="match-top">
+                  <span class="icon-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                  </span>
+                  <div class="match-top__center">
+                    <p class="eyebrow eyebrow--gold">Papayoo · 4 joueurs</p>
+                    <div class="match-name">Carnet de partie</div>
+                  </div>
+                  <span class="icon-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5v16"/></svg>
+                  </span>
+                </div>
+
+                <div class="match-heading">
+                  <div>
+                    <span class="status-dot">Partie en cours</span>
+                    <h1>Manche 3</h1>
+                  </div>
+                  <span class="page-stamp"><strong>3</strong>manche</span>
+                </div>
+
+                <div class="match-panel">
+                  <div class="tabs" role="tablist">
+                    <span class="tab tab--active" role="tab" aria-selected="true">Saisie</span>
+                    <span class="tab" role="tab" aria-selected="false">Historique</span>
+                    <span class="tab" role="tab" aria-selected="false">Scores</span>
+                  </div>
+
+                  <div class="sheet sheet--ruled">
+                    <div class="sheet__title-row">
+                      <span class="sheet__title">Feuille de table</span>
+                      <span class="sheet__note">3 manches jouées</span>
+                    </div>
+
+                    <table class="score-table">
+                      <thead>
+                        <tr>
+                          <th>Joueur</th>
+                          <th>M1</th>
+                          <th>M2</th>
+                          <th>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="is-leader">
+                          <td>Camille</td>
+                          <td>12</td>
+                          <td>8</td>
+                          <td class="total">20</td>
+                        </tr>
+                        <tr>
+                          <td>Alex</td>
+                          <td>4</td>
+                          <td>15</td>
+                          <td class="total">19</td>
+                        </tr>
+                        <tr>
+                          <td>Léa</td>
+                          <td>7</td>
+                          <td>11</td>
+                          <td class="total">18</td>
+                        </tr>
+                        <tr>
+                          <td>Sam</td>
+                          <td>9</td>
+                          <td>6</td>
+                          <td class="total">15</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div class="entry-block">
+                      <div class="entry-block__label">Points de la manche 3</div>
+                      <div class="entries">
+                        <div class="entry">
+                          <label for="p-camille">Camille</label>
+                          <input id="p-camille" type="number" placeholder="0" inputmode="numeric" />
+                        </div>
+                        <div class="entry">
+                          <label for="p-alex">Alex</label>
+                          <input id="p-alex" type="number" placeholder="0" inputmode="numeric" />
+                        </div>
+                        <div class="entry">
+                          <label for="p-lea">Léa</label>
+                          <input id="p-lea" type="number" placeholder="0" inputmode="numeric" />
+                        </div>
+                        <div class="entry">
+                          <label for="p-sam">Sam</label>
+                          <input id="p-sam" type="number" placeholder="0" inputmode="numeric" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="sheet__actions">
+                      <span class="btn btn--block">Valider la manche</span>
+                      <a class="text-link" href="#">Ajouter un événement</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="notes">
+        <article class="note">
+          <span class="note__num">01</span>
+          <h3>Structure stable</h3>
+          <p>
+            Listes, onglets, formulaires et navigation restent standards. Le décor
+            ne change jamais la façon de jouer ni la lisibilité des scores.
+          </p>
+        </article>
+        <article class="note">
+          <span class="note__num">02</span>
+          <h3>Surface diégétique</h3>
+          <p>
+            Feutre, papier, encre, filets et onglets de carnet. Tout tient dans des
+            jetons CSS et quelques bordures : pas d’images par jeu, pas de 3D.
+          </p>
+        </article>
+        <article class="note">
+          <span class="note__num">03</span>
+          <h3>Emblème interchangeable</h3>
+          <p>
+            La carte, le dé, le pion ou la manette ne remplacent que la vignette.
+            Le même cadre accueille tous les types de jeux.
+          </p>
+          <div class="palette">
+            <span class="swatch"><i style="background: #0b2f25"></i>feutre</span>
+            <span class="swatch"><i style="background: #f8f1df"></i>ivoire</span>
+            <span class="swatch"><i style="background: #fdf8ec"></i>papier</span>
+            <span class="swatch"><i style="background: #15251f"></i>encre</span>
+            <span class="swatch"><i style="background: #a83232"></i>rouge</span>
+            <span class="swatch"><i style="background: #b98a3d"></i>doré</span>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
