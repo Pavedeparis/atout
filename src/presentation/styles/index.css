@@ -1103,7 +1103,7 @@ textarea:focus-visible {
 }
 
 .detail-tabs {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 23px 0;
 }
 
@@ -2075,6 +2075,12 @@ textarea:focus-visible {
   flex: 1 1 auto;
 }
 
+.match-page__status {
+  color: var(--muted);
+  font-size: var(--font-meta);
+  line-height: 1.4;
+}
+
 .match-page__identity strong {
   display: block;
   overflow: hidden;
@@ -2522,6 +2528,12 @@ textarea:focus-visible {
   background: var(--surface);
   font-family: serif;
   font-size: 22px;
+}
+
+.history-list__meta {
+  color: var(--muted);
+  font-size: var(--font-meta);
+  line-height: 1.4;
 }
 
 .history-list h2 {

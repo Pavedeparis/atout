@@ -5,12 +5,11 @@ export interface BottomNavItem<T extends string = string> {
   symbol: string;
 }
 
-/** Quatre destinations de la V16, à passer telles quelles ou à adapter. */
+/** Trois destinations principales de l'application. */
 export const DEFAULT_BOTTOM_NAV_ITEMS = [
   { id: 'home', symbol: '♠', label: 'Accueil' },
   { id: 'library', symbol: '♦', label: 'Bibliothèque' },
   { id: 'matches', symbol: '♣', label: 'Parties' },
-  { id: 'profile', symbol: '♥', label: 'Profil' },
 ] as const satisfies readonly BottomNavItem[];
 
 export interface BottomNavProps<T extends string = string> {

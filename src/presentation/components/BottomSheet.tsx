@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 export interface BottomSheetProps {
-  eyebrow?: string;
   title: string;
   onClose: () => void;
   children: ReactNode;
@@ -16,7 +15,6 @@ export interface BottomSheetProps {
  * logique métier. Elle isole le focus clavier tant qu'elle est ouverte.
  */
 export function BottomSheet({
-  eyebrow,
   title,
   onClose,
   children,
@@ -122,7 +120,6 @@ export function BottomSheet({
         >
           <Icon name="close" />
         </button>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h2 id={titleId}>{title}</h2>
         {children}
       </section>

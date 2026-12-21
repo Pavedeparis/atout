@@ -3,7 +3,6 @@ import { PageIntro } from './PageIntro';
 import { PlaceholderPanel } from './PlaceholderPanel';
 
 export interface PlaceholderPageProps {
-  label: string;
   title: string;
   subtitle?: string;
   suit: string;
@@ -19,7 +18,6 @@ export interface PlaceholderPageProps {
  * ni aucun comportement ne sont simulés.
  */
 export function PlaceholderPage({
-  label,
   title,
   subtitle,
   suit,
@@ -41,7 +39,7 @@ export function PlaceholderPage({
         </button>
       </div>
 
-      <PageIntro label={label} title={title} subtitle={subtitle} />
+      <PageIntro title={title} subtitle={subtitle} />
 
       <PlaceholderPanel
         suit={suit}

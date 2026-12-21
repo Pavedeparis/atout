@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { Game } from '../../domain/entities';
 import {
+  GAME_FAMILY_LABELS,
   formatEndCondition,
   formatPlayerRange,
-  GAME_FAMILY_LABELS,
 } from '../gameLabels';
 import { gameAccent, gameFamily, gameSuit } from '../gameVisuals';
 import { GameSuitBadge } from './GameSuitBadge';
@@ -24,9 +24,6 @@ export function GameCard({ game, onSelect }: GameCardProps) {
     >
       <GameSuitBadge game={game} className="game-emblem" accent />
       <span className="game-item-copy">
-        <span className="eyebrow">
-          {GAME_FAMILY_LABELS[gameFamily(game)]}
-        </span>
         <strong className="game-item__title">{game.name}</strong>
         <span className="game-meta">
           <span>

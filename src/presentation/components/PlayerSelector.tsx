@@ -58,7 +58,6 @@ export function PlayerSelector({
     <section className="player-selector" aria-labelledby={titleId}>
       <div className="player-selector__head">
         <div>
-          <p className="eyebrow">Autour de la table</p>
           <h2 id={titleId}>Qui joue ?</h2>
         </div>
         <p className="player-selector__count" role="status" aria-live="polite">

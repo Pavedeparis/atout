@@ -726,9 +726,9 @@ export function FieldsForm({
           {phases.map(({ phase, fields: phaseFields }) => (
             <div key={phase} className="fields-form__phase">
               {phases.length > 1 && (
-                <p className="eyebrow fields-form__phase-title">
+                <h3 className="fields-form__phase-title">
                   {FIELD_PHASE_LABELS[phase]}
-                </p>
+                </h3>
               )}
               {phaseFields.map((field) => (
                 <fieldset key={field.id} className="field-block">

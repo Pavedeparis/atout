@@ -245,7 +245,10 @@ export function formatEndConditionItem(
       if ('perPlayer' in condition.n) {
         return `${formatRounds(condition.n.perPlayer)} par joueur`;
       }
-      return formatNumOrParam(condition.n, game, params);
+      const resolved = resolveNumericValue(condition.n, params, game);
+      return resolved === undefined
+        ? paramLabel(game, condition.n.param)
+        : formatRounds(resolved);
     }
     case 'trackThreshold': {
       const comparator = condition.when === 'atLeast' ? '≥' : '≤';

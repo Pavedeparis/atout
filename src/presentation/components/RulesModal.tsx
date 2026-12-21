@@ -19,11 +19,7 @@ export function RulesModal({ game, isOpen, onClose }: RulesModalProps) {
   }
 
   return (
-    <BottomSheet
-      eyebrow="Aide de table"
-      title={`Règles · ${game.name}`}
-      onClose={onClose}
-    >
+    <BottomSheet title={`Règles · ${game.name}`} onClose={onClose}>
       <div className="sheet-rules-content">
         <GameRulesContent game={game} />
       </div>

@@ -31,7 +31,6 @@ export function RandomGameCard({
       data-suit={game ? gameSuit(game) : '♣'}
     >
       <div className="random-card__copy" aria-live="polite">
-        <p className="eyebrow">Le hasard de la table</p>
         <h2>{game ? game.name : 'Tirez un jeu au sort'}</h2>
       </div>
 

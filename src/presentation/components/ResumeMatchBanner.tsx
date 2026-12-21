@@ -35,7 +35,7 @@ export function ResumeMatchBanner({
               onClick={() => onResume(match.id)}
             >
               <div>
-                <p className="eyebrow">
+                <p className="resume-card__status">
                   <span className="status-dot" aria-hidden="true" />
                   {MATCH_STATUS_LABELS[match.status]}
                 </p>
