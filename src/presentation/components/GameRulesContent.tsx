@@ -1,4 +1,4 @@
-import type { Field, Game, ID, ParamValue } from '../../domain/entities';
+import type { Field, Game, ID, ParamValue, RuleText } from '../../domain/entities';
 import {
   DEALER_LABELS,
   FIELD_KIND_LABELS,
@@ -12,6 +12,7 @@ import {
   formatParamDefault,
   formatPlayerRange,
   formatRanking,
+  formatRuleKey,
   formatScoreRule,
 } from '../gameLabels';
 
@@ -63,15 +64,89 @@ function FieldsTable({
   );
 }
 
+function isRuleRecord(value: RuleText): value is { [key: string]: RuleText } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isEmptyRuleValue(value: RuleText): boolean {
+  if (typeof value === 'string') {
+    return value.trim() === '';
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  if (isRuleRecord(value)) {
+    return Object.values(value).every(isEmptyRuleValue);
+  }
+  return false;
+}
+
+function RuleValue({ value }: { value: RuleText }) {
+  if (typeof value === 'string') {
+    return <p className="rules__text">{value}</p>;
+  }
+  if (typeof value === 'boolean') {
+    return <p className="rules__text">{value ? 'Oui' : 'Non'}</p>;
+  }
+  if (Array.isArray(value)) {
+    return (
+      <ul className="rules__list">
+        {value.map((item, index) => (
+          <li key={index}>
+            <RuleValue value={item} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const entries = Object.entries(value).filter(
+    ([, child]) => !isEmptyRuleValue(child),
+  );
+  if (entries.length === 0) {
+    return null;
+  }
+  return (
+    <dl className="rules__sublist">
+      {entries.map(([key, child]) => (
+        <div key={key} className="rules__row">
+          <dt>{formatRuleKey(key)}</dt>
+          <dd>
+            <RuleValue value={child} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /**
  * Rendu partagé des règles d'un jeu, piloté par la fiche du domaine :
- * participants, réglages, compteurs, champs de saisie, calcul du score,
- * conditions de fin et classement. Utilisé par la fiche jeu et par la feuille
- * de règles ouverte en cours de partie.
+ * règles rédigées, participants, réglages, compteurs, champs de saisie,
+ * calcul du score, conditions de fin et classement. Utilisé par la fiche jeu
+ * et par la feuille de règles ouverte en cours de partie.
  */
 export function GameRulesContent({ game, params }: GameRulesContentProps) {
+  const descriptiveRules = game.rules
+    ? Object.entries(game.rules).filter(
+        ([, value]) => !isEmptyRuleValue(value),
+      )
+    : [];
+
   return (
     <>
+      {descriptiveRules.length > 0 ? (
+        descriptiveRules.map(([key, value]) => (
+          <section key={key} className="rules-block">
+            <h2 className="rules-block__title">{formatRuleKey(key)}</h2>
+            <RuleValue value={value} />
+          </section>
+        ))
+      ) : (
+        <p className="rules__empty">
+          Aucune règle détaillée n’est disponible pour ce jeu.
+        </p>
+      )}
+
       {game.description !== undefined && game.description.trim() !== '' && (
         <section className="rules-block">
           <h2 className="rules-block__title">Présentation</h2>

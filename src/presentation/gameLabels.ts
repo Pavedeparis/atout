@@ -83,6 +83,44 @@ export const ORDER_LABELS: Record<'desc' | 'asc', string> = {
   asc: 'Le plus bas gagne',
 };
 
+export const RULE_KEY_LABELS: Record<string, string> = {
+  objective: 'Objectif',
+  deck: 'Matériel',
+  play_rules: 'Déroulement',
+  pass_direction: 'Distribution',
+  scoring_details: 'Détail des points',
+  deal_and_play: 'Distribution et jeu',
+  scopa_rule: 'Règle de la Scopa',
+  end_of_deal: 'Fin de donne',
+  special_mechanics: 'Mécaniques spéciales',
+  special_cards: 'Cartes spéciales',
+  slap_rule: 'Règle de la tape',
+  ranks: 'Rangs',
+  description: 'Description',
+  varies_each_round: 'Varie à chaque manche',
+  papayoo_card: 'Carte Payoo',
+  payoo_suit_cards: 'Cartes de la couleur Payoo',
+  penalty_cards: 'Cartes pénalisantes',
+  clear_pile: 'Vider la défausse',
+  revolution: 'Révolution',
+  social_exchange: 'Échange social',
+  as: 'As',
+  roi: 'Roi',
+  dame: 'Dame',
+  valet: 'Valet',
+};
+
+export function formatRuleKey(key: string): string {
+  const known = RULE_KEY_LABELS[key];
+
+  if (known) {
+    return known;
+  }
+
+  const words = key.replace(/_/g, ' ');
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+}
+
 function assertNever(value: never): never {
   throw new Error(`Valeur non prise en charge : ${JSON.stringify(value)}`);
 }

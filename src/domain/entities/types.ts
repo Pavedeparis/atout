@@ -3,10 +3,14 @@ export type NumOrParam = number | { param: ID }; // nb fixe ou la valeur d'un pa
 
 // ─── Fiche de jeu ────────────────────────────────────────────────────
 
+/** Texte libre d'une règle rédigée : chaîne, booléen, liste ou sous-section. */
+export type RuleText = string | boolean | RuleText[] | { [key: string]: RuleText };
+
 export interface Game {
   id: ID;
   name: string;
   description?: string;
+  rules?: Record<string, RuleText>; // règles rédigées pour la table (documentaire, jamais lues par le moteur)
 
   participants: Participants;
   params: Param[];                 // réglages modifiables (score cible, paquet…)
